@@ -1,0 +1,21 @@
+GNU AFFERO GENERAL PUBLIC LICENSE
+Version 3, 19 November 2007
+
+Copyright (C) 2026 XingJiaXia Project (https://xingjiaxia.com)
+
+1. Source Code License (AGPL-3.0):
+All source code files in this repository (.html, .js, .css, .webmanifest, scripts)
+are licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+Full license text: https://www.gnu.org/licenses/agpl-3.0.txt
+
+You may copy, distribute, and modify the source code under the terms of AGPL-3.0.
+If you run a modified version on a network server and let other users interact with
+it remotely, you must make the complete corresponding source code of your modified
+version available under AGPL-3.0.
+
+2. Assets License (CC BY-NC-SA 4.0):
+All visual artwork, 3D model binaries, fonts, audio files, and educational content
+assets (including files in pic/, snd/, font/, *.webp, *.png, *.bin) are licensed
+under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+(CC BY-NC-SA 4.0): https://creativecommons.org/licenses/by-nc-sa/4.0/
+Commercial use without explicit prior written permission from the author is prohibited.

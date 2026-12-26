@@ -1,0 +1,362 @@
+"use strict";
+const SKYS = ["sky_day.webp", "sky.webp", "sky_lava.webp", "sky_farm.webp", "sky_farm.webp", "sky_farm.webp", "sky_sea.webp", "sky_sea.webp", "sky_sea.webp"], PAGES = ["isle", "map", "bag", "loot", "card", "rest"];
+const page = (id) => {
+  PAGES.forEach((k) => {
+    $(k).hidden = k !== id;
+  });
+  if (id !== "loot") $("lot").innerHTML = "";
+  $("title").classList.toggle("off", id !== "title");
+  G.cover = id === "isle" || id === "map" || id === "rest";
+};
+const openTo = (w) => Save.d.set.all ? NLV : Math.min(NLV, Save.d.prog[w] + 1);
+const learned = (w) => [...new Set(WORLD[w].it.slice(0, Save.d.prog[w]).flat())];
+const daily = (w) => {
+  const A = learned(w), now = Day.now(), have = SPECS.slice(0, Save.d.prog[w] > 30 ? 8 : Save.d.prog[w] > 15 ? 6 : 4), sc = (t) => {
+    const m = Learn.mem[t];
+    return (m ? m.bad * 2 - Math.min(6, m.streak) * 0.35 + (m.d ? Math.min(2, (now - m.d) * 0.5) : 0) : 0.5) + Math.random() * 0.8;
+  };
+  const it = A.map((t) => [sc(t), t]).sort((a, b) => b[0] - a[0]).slice(0, 3).map((x) => x[1]);
+  const M = shuffle(have), mon = M.find((k) => w === "ma" || it.some((t) => WEAK[k].includes(tagOf(w, t)))) || M[0];
+  {
+    const cp = Math.min(NCP - 1, Math.max(0, Save.d.prog[w] - 1) / 5 | 0);
+    return { w, i: -1, cp, rg: cp / 3 | 0, ch: Math.min(2, cp), tp: "day", rev: false, daily: true, it, mon };
+  }
+};
+G.isles = (quiet) => {
+  G.clean();
+  G.phase = "isle";
+  G.sub = null;
+  document.body.classList.remove("ti");
+  page("isle");
+  const box = $("isl");
+  box.innerHTML = "";
+  SUBS.forEach((w, i) => {
+    const n = Save.d.prog[w], b = el("button", "is i-" + w), im = picEl("isle_" + w), p = el("span", "ipl"), bar = el("span", "ibr"), f = el("i");
+    f.style.width = n / NLV * 100 + "%";
+    bar.append(f);
+    p.append(el("b", "", WORLD[w].n), bar, el("small", "", "".concat(n, " / ").concat(NLV, " 关")));
+    b.append(im, p);
+    b.style.animationDelay = i * 0.1 + "s";
+    b.onclick = () => {
+      if (G.phase !== "isle") return;
+      G.phase = "go";
+      Snd.init();
+      Snd.play("ok", 0.8);
+      b.classList.add("go");
+      Voice.say(w, { show: false });
+      Xf.get(w);
+      setTimeout(() => G.map(w, void 0, 1), 420);
+    };
+    box.append(b);
+  });
+  bagN($("ibag"));
+  Snd.music("title");
+  if (!quiet) Voice.say("isle", { show: false });
+};
+const bagN = (b) => {
+  b.querySelector("i").textContent = owned();
+  const n = Shelf.news(), d = b.querySelector(".sf-dot");
+  if (n && !d) b.append(el("em", "sf-dot"));
+  else if (!n && d) d.remove();
+};
+const NP = [[[11, 60], [30, 37], [50, 61], [70, 37], [89, 58]], [[27, 82], [70, 69], [30, 54], [70, 40], [40, 25]]];
+const DECO = [[], [["barn", 7, 84, 20], ["tree", 95, 78, 20], ["sunflower", 88, 92, 13], ["tractor", 19, 95, 12], ["wheat", 97, 95, 12], ["tree", 3, 30, 14]], [["coral", 6, 86, 18], ["weed", 95, 78, 22], ["octo", 90, 93, 13], ["shell", 18, 96, 9], ["turtle", 5, 34, 12], ["tropic", 96, 30, 9]]];
+G.map = (w, ch, kv) => {
+  G.clean(kv);
+  G.phase = "map";
+  G.sub = w;
+  document.body.classList.remove("ti");
+  page("map");
+  const o = openTo(w), now = Math.min(NLV - 1, Save.d.prog[w]), at = now / 5 | 0;
+  ch = clamp(ch != null ? ch : at, 0, NCP - 1);
+  G.mapCh = ch;
+  const box = $("nds"), P = NP[E.asp < 1 ? 1 : 0], rg = ch / 3 | 0, e = w === "en";
+  $("map").style.setProperty("--sky", "url(".concat(SKYS[ch], ")"));
+  $("map").className = "full m" + ch + " r" + rg;
+  $("mt").textContent = WORLD[w].ch[ch];
+  $("mrg").textContent = REGION[rg][e ? 1 : 0];
+  $("mprev").disabled = ch === 0;
+  $("mnext").disabled = ch === NCP - 1;
+  bagN($("mbag"));
+  $("mrev").hidden = learned(w).length < 3;
+  {
+    const dc = $("mdc");
+    dc.replaceChildren(...DECO[rg].map(([n, x, y, z], i) => {
+      const m = picEl("d_" + n);
+      m.style.cssText = "left:".concat(x, "%;top:").concat(y, "%;width:calc(").concat(z, "*var(--u));animation-delay:").concat(-i * 0.7, "s");
+      return m;
+    }));
+    const cd = $("mcp");
+    cd.replaceChildren(...Array.from({ length: NCP }, (_, i) => {
+      const d2 = el("button", "cpd r" + (i / 3 | 0) + (i === ch ? " on" : "") + (i * 5 >= o ? " lk" : "") + (Save.d.prog[w] >= i * 5 + 5 ? " ok" : ""), String(i + 1));
+      d2.setAttribute("aria-label", "第 ".concat(i + 1, " 章"));
+      d2.onclick = () => {
+        if (G.phase !== "map" || i === ch) return;
+        Snd.play("swish", 0.5);
+        G.map(w, i);
+      };
+      return d2;
+    }));
+  }
+  box.innerHTML = "";
+  const S = document.createElementNS(SVG, "svg");
+  S.setAttribute("viewBox", "0 0 100 100");
+  S.setAttribute("preserveAspectRatio", "none");
+  let d = "";
+  P.forEach(([x, y], i) => {
+    if (!i) {
+      d = "M".concat(x, " ").concat(y);
+      return;
+    }
+    const [a, b] = P[i - 1];
+    d += E.asp < 1 ? " C".concat(a, " ").concat(b - 8, " ").concat(x, " ").concat(y + 8, " ").concat(x, " ").concat(y) : " C".concat(a + 9, " ").concat(b, " ").concat(x - 9, " ").concat(y, " ").concat(x, " ").concat(y);
+  });
+  for (const c of ["pa1", "pa2"]) {
+    const p = document.createElementNS(SVG, "path");
+    p.setAttribute("d", d);
+    p.setAttribute("class", c);
+    p.setAttribute("vector-effect", "non-scaling-stroke");
+    S.append(p);
+  }
+  box.append(S);
+  P.forEach(([x, y], j) => {
+    const i = ch * 5 + j, L = level(w, i), lk = i >= o, b = el("button", "nd" + (lk ? " lk" : "") + (i === now && !lk ? " nw" : "") + (L.rev ? " bs" : ""));
+    b.style.left = x + "%";
+    b.style.top = y + "%";
+    b.style.setProperty("--j", j * 0.07 + "s");
+    const top = el("span", "nt");
+    b.append(picEl("isle_n", "ni"), top);
+    if (L.rev) {
+      const im = el("img", "nm2");
+      im.src = "mon".concat(SPEC[L.mon].id + 1, ".webp");
+      im.alt = "";
+      top.append(im, picEl("crown", "ncr"));
+    } else if (L.tp === "mix") top.append(picEl("d_puzzle", "nbig"));
+    else if (L.tp === "sent") top.append(picEl(w === "ma" ? "d_target" : "d_loco", "nbig"));
+    else if (w === "ma" && !isN(L.it[0])) L.it.forEach((t) => top.append(aEl(t)));
+    else if (w === "ma") {
+      const Q = L.it.map(shortT), one = Q.some((q) => q.length > 3 || q.includes("?"));
+      for (const q of one ? [Q[1]] : Q) top.append(el("b", "nux" + (one ? " xs" : q.length > 2 ? " s" : " m"), q));
+    } else L.it.forEach((t) => top.append(picEl(picOf(w, t), "np")));
+    const lab = el("span", "nl", L.rev ? e ? "Boss " + (ch + 1) : "大王 " + (ch + 1) : L.tp === "mix" ? { zh: "组词", en: "spell", ma: "混合练习" }[w] : L.tp === "sent" ? { zh: "连句子", en: "sentences", ma: "挑战" }[w] : w === "ma" ? "第 " + (i + 1) + " 关" : L.it.join(" "));
+    if (e) lab.classList.add("lt");
+    b.append(lab);
+    const st = el("span", "nst"), n = Save.d.star[w][i] || 0;
+    if (n) {
+      for (let k = 0; k < 3; k++) {
+        const s = starSvg();
+        if (k < n) s.setAttribute("class", "on");
+        st.append(s);
+      }
+      b.append(st);
+    }
+    if (lk) b.append(picEl("lock", "nlk"));
+    if (i === now && !lk) {
+      const f = el("img", "nh");
+      f.src = "hface.webp";
+      f.alt = "";
+      b.append(f);
+    }
+    b.setAttribute("aria-label", "第 ".concat(i + 1, " 关").concat(lk ? "，还没解锁" : ""));
+    b.onclick = () => {
+      if (G.phase !== "map") return;
+      Snd.init();
+      if (lk) {
+        Snd.play("clank", 0.7, 1.3);
+        b.classList.remove("no");
+        void b.offsetWidth;
+        b.classList.add("no");
+        return;
+      }
+      G.phase = "go";
+      Snd.play("ok", 0.8);
+      b.classList.add("go");
+      setTimeout(() => G.play(L), 380);
+    };
+    box.append(b);
+  });
+  const nx = level(w, now);
+  Snd.music("title");
+  Snd.need(songOf(nx));
+  Xf.get(w).then(() => Mons.get(nx.mon));
+  if (PLACE[rg]) {
+    Pic.need(w, chIt(w, ch));
+    W.need(PLACE[rg]);
+  }
+};
+const flyIn = async (b, r) => {
+  const a = b.getBoundingClientRect(), g = $("lbag"), z = g.getBoundingClientRect();
+  b.classList.add("sf-f");
+  void b.offsetWidth;
+  b.style.scale = 1;
+  b.style.transform = "translate(".concat(z.left + z.width * 0.2 - a.left - a.width / 2, "px,").concat(z.top + z.height / 2 - a.top - a.height / 2, "px) scale(.16)");
+  Snd.play("fly", 0.7, 1.3);
+  await pause(0.75);
+  if (G.run !== r) return;
+  b.style.visibility = "hidden";
+  g.classList.remove("hop");
+  void g.offsetWidth;
+  g.classList.add("hop");
+  bagN(g);
+  Snd.play("tick", 1, 1.6);
+  Snd.play("ok", 0.5, 1.4);
+};
+G.loot = async (L) => {
+  const w = L.w, S = Save.d, own = S.own[w], old = L.cp < 3 && !L.daily, f = ["star", "wind", "pals"][L.ch], sup = L.rev && old && !S.sup.includes(f), miss_ = (A) => A.filter((t) => !own.includes(t));
+  let av = L.rev && old ? [] : miss_(L.it);
+  if (!old && !av.length) av = miss_(L.daily ? learned(w) : chIt(w, L.cp));
+  av = shuffle(av).slice(0, 3);
+  if (!sup && !av.length) return null;
+  const r = G.run;
+  G.phase = "loot";
+  page("loot");
+  bagN($("lbag"));
+  const box = $("lot"), ch = $("chest"), hd = $("loth");
+  box.innerHTML = "";
+  ch.className = "";
+  ch.src = "pic/chest.webp";
+  hd.textContent = w === "en" ? "Open the box!" : "点一点，打开宝箱！";
+  Snd.play("up", 0.7);
+  const t0 = setTimeout(() => {
+    if (G.run === r) Hand.at(ch);
+  }, 2500);
+  await waitTap([ch]);
+  clearTimeout(t0);
+  Hand.off();
+  if (G.run !== r) return new Promise(() => {
+  });
+  ch.src = "pic/chest2.webp";
+  ch.className = "op";
+  Snd.play("clank", 0.8, 0.8);
+  Snd.play("magic", 1);
+  await pause(0.45);
+  if (G.run !== r) return new Promise(() => {
+  });
+  let got;
+  if (sup) {
+    Save.gainSup(f);
+    const [v, p, t, c] = [["star", "star", "流星拳", 0], ["wind", "wind", "龙卷风", 1], ["pals", "whistle", "大冲锋", 2]][L.ch], b = el("div", "fin f" + c);
+    b.append(picEl(p), el("b", "", w === "en" ? ["Star Punch", "Tornado", "Charge"][c] : t));
+    box.append(b);
+    hd.textContent = w === "en" ? "A super power!" : "学会了超级绝招！";
+    Snd.play("yay", 0.9);
+    say(["got", "f_" + f + "2"], { show: false });
+    got = t;
+    await pause(1.7);
+    if (G.run === r) await flyIn(b, r);
+    await pause(0.5);
+  } else {
+    const C = av.map((t, i) => {
+      const b2 = weaponEl(w, t, { hint: w !== "ma" });
+      b2.style.animationDelay = i * 0.1 + "s";
+      if (w === "ma" && !twoL(t) && isN(t) && kind(t) !== "buy") b2.append(numPic(t, "tiny"));
+      return b2;
+    });
+    box.append(...C);
+    hd.textContent = w === "en" ? "Choose a new weapon!" : "挑一样新武器带走！";
+    say("got", { show: false });
+    const t1 = setTimeout(() => {
+      if (G.run === r) Hand.at(pick(C));
+    }, 9e3), b = await waitTap(C);
+    clearTimeout(t1);
+    Hand.off();
+    if (G.run !== r) return new Promise(() => {
+    });
+    got = b._v;
+    Save.gain(w, got);
+    C.forEach((x) => x.classList.add(x === b ? "win" : "gone"));
+    Snd.play("yay", 0.9);
+    Snd.play("ok", 0.8);
+    say(w === "zh" ? "w" + got : w === "en" ? "n_" + got : nm(w, got), { show: false });
+    await pause(w === "en" ? 1.6 : 1.1);
+    if (G.run === r) await flyIn(b, r);
+    await pause(0.6);
+  }
+  if (G.run !== r) return new Promise(() => {
+  });
+  return got;
+};
+const CARDTX = { wala: "嘴巴最大。以前乱吃招牌上的字，现在改吃苹果了。", dong: "最怕热。以前到处吹冷风，现在天天请大家吃冰棍。", hong: "脾气最急。以前头顶冒火，现在头顶开满了花。", bobo: "会飞，也会吐泡泡。以前爱喷墨汁，现在给大家吹泡泡。" };
+G.reward = async (L, miss) => {
+  const key = L.mon, s = SPEC[key], S = Save.d, w = L.w, st = miss <= 2 ? 3 : miss <= 6 ? 2 : 1;
+  if (!L.daily) Save.pass(w, L.i, st);
+  Play.flush();
+  const got = await G.loot(L);
+  Cloud.touch(2500);
+  G.phase = "card";
+  page("card");
+  const n = S.cnt[s.id];
+  $("cnm").textContent = s.name;
+  $("ctx").textContent = CARDTX[key];
+  $("cimg").src = "card" + (s.id ? s.id + 1 : "") + ".webp";
+  const c = $("cno");
+  c.innerHTML = "";
+  for (let i = 0; i < Math.min(5, n); i++) c.append(starSvg());
+  $("ch2").textContent = L.daily ? "复习完啦！" : "第 ".concat(L.i + 1, " 关，过关啦！");
+  const sb = $("cst");
+  sb.innerHTML = "";
+  for (let i = 0; i < 3; i++) {
+    const e = starSvg();
+    if (i < st) e.setAttribute("class", "on");
+    e.style.animationDelay = 0.3 + i * 0.25 + "s";
+    sb.append(e);
+  }
+  const p = $("chips");
+  p.innerHTML = "";
+  const seen = [...new Set((!L.rev ? L.it : w === "ma" ? G.log.flatMap((l) => l.q || []) : G.log.map((l) => l.t)).map(String))].slice(0, 12);
+  for (const t of seen) p.append(el("span", (w === "zh" ? "z" : "") + (t === String(got) ? " new" : ""), showT(t)));
+  $("ccnt").textContent = got ? "新武器：".concat(showT(got)) : n > 1 ? "第 ".concat(n, " 次和").concat(s.short, "做朋友") : "认识了新朋友".concat(s.short);
+  const last = !L.daily && L.i >= NLV - 1;
+  $("again").hidden = last;
+  {
+    const rk = Rank.of(owned()), b = $("cbag");
+    Rank.wear();
+    bagN(b);
+    b.classList.toggle("up", rk.k > 0 && !S.look.includes("rk" + rk.k));
+    b.onclick = () => {
+      if (G.phase !== "card") return;
+      Snd.play("ok", 0.6);
+      G.mapCh = L.daily ? void 0 : Math.min(NLV - 1, L.i + 1) / 5 | 0;
+      G.bag(w, "map");
+    };
+  }
+  $("agb").textContent = L.daily ? "再复习一次" : "下一关";
+  $("again").onclick = () => {
+    if (G.phase !== "card") return;
+    G.phase = "go";
+    Snd.play("ok", 0.7);
+    L.daily ? G.play(daily(w)) : G.play(level(w, L.i + 1));
+  };
+  $("home").onclick = () => {
+    if (G.phase !== "card") return;
+    Snd.play("tap");
+    G.map(w, L.daily ? void 0 : Math.min(NLV - 1, L.i + 1) / 5 | 0);
+  };
+  Snd.play("card", 1);
+  for (let i = 0; i < st; i++) Snd.play("tick", 0.9, note(i * 2), 0.3 + i * 0.25);
+};
+const Xf = {
+  p: {},
+  one(n) {
+    return Xf.p[n] || (Xf.p[n] = grab(n + ".bin").then((b) => E.unpack(b)).then((b) => {
+      E.loadModels(b);
+      for (const [s, t] of [["toyx", "toy"], ["glyphx", "glyph"]]) if (E.models[s]) {
+        Object.assign(E.models[t].part, E.models[s].part);
+        delete E.models[s];
+      }
+      return true;
+    }).catch((x) => {
+      console.error(x);
+      delete Xf.p[n];
+      return false;
+    }));
+  },
+  ready: (w) => Xf.done && Xf.done.has(w),
+  done: /* @__PURE__ */ new Set(),
+  async get(w) {
+    const r = await Promise.all([Xf.one("xs"), w === "zh" ? Xf.one("xz") : w === "en" ? Xf.one("xe") : true].map((p) => Promise.resolve(p)));
+    const ok = r.every(Boolean);
+    if (ok) Xf.done.add(w);
+    return ok;
+  }
+};

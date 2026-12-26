@@ -1,0 +1,548 @@
+"use strict";
+const Clips = {
+  // recordings kept in this browser
+  db: null,
+  has: /* @__PURE__ */ new Set(),
+  buf: {},
+  open() {
+    return new Promise((res) => {
+      try {
+        const r = indexedDB.open("xingjiaxia-voice", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("c");
+        r.onsuccess = () => {
+          Clips.db = r.result;
+          const q = Clips.db.transaction("c").objectStore("c").getAllKeys();
+          q.onsuccess = () => {
+            q.result.forEach((k) => Clips.has.add(k));
+            res();
+          };
+          q.onerror = () => res();
+        };
+        r.onerror = () => res();
+      } catch (x) {
+        res();
+      }
+    });
+  },
+  put(k, ab) {
+    Clips.has.add(k);
+    delete Clips.buf[k];
+    return new Promise((res) => {
+      try {
+        const t = Clips.db.transaction("c", "readwrite");
+        t.objectStore("c").put(ab, k);
+        t.oncomplete = () => res(true);
+        t.onerror = () => res(false);
+      } catch (x) {
+        res(false);
+      }
+    });
+  },
+  del(k) {
+    Clips.has.delete(k);
+    delete Clips.buf[k];
+    try {
+      Clips.db.transaction("c", "readwrite").objectStore("c").delete(k);
+    } catch (x) {
+    }
+  },
+  get(k) {
+    if (Clips.buf[k]) return Promise.resolve(Clips.buf[k]);
+    return new Promise((res) => {
+      try {
+        const q = Clips.db.transaction("c").objectStore("c").get(k);
+        q.onsuccess = () => {
+          const v = q.result;
+          if (!v || !Snd.cx) return res(null);
+          Snd.cx.decodeAudioData(v.slice(0)).then((b) => res(Clips.buf[k] = Clips.trim(b)), () => res(null));
+        };
+        q.onerror = () => res(null);
+      } catch (x) {
+        res(null);
+      }
+    });
+  },
+  trim(b) {
+    const d = b.getChannelData(0), sr = b.sampleRate;
+    let pk = 0;
+    for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+    const th = Math.max(0.012, pk * 0.07);
+    let a = 0, z = d.length - 1;
+    while (a < z && Math.abs(d[a]) < th) a++;
+    while (z > a && Math.abs(d[z]) < th) z--;
+    b._a = Math.max(0, a / sr - 0.05);
+    b._d = Math.max(0.15, (z - a) / sr + 0.16);
+    b._g = Math.min(4, 0.85 / Math.max(0.05, pk));
+    return b;
+  }
+};
+const Voice = {
+  mode: "auto",
+  tone: "airy",
+  id: 0,
+  voices: [],
+  ct: null,
+  ctReady: null,
+  cool: 0,
+  last: "",
+  src: null,
+  pack: null,
+  init() {
+    const s = window.speechSynthesis;
+    if (s) {
+      const f = () => {
+        Voice.voices = s.getVoices() || [];
+      };
+      f();
+      try {
+        s.addEventListener("voiceschanged", f);
+      } catch (x) {
+      }
+    }
+    Voice.ctReady = window.host_ && host_.use ? Promise.race([host_.use("tts").then((t) => {
+      Voice.ct = t;
+      Voice.slot(t);
+      if (t && t.onLine) t.onLine((e) => {
+        const [a, b] = String(e.id || "").split(".").map(Number);
+        if (a === Voice.id) {
+          Voice.go(a);
+          if (Voice.rowFn) Voice.rowFn(b);
+        }
+      });
+      else if (t && t.onState) t.onState((e) => {
+        if (e.state === "speaking") Voice.go(Voice.id);
+      });
+    }).catch(() => {
+    }), new Promise((r) => setTimeout(r, 6e3))]) : Promise.resolve();
+    return Clips.open();
+  },
+  // where the platform draws the speech button itself, keep room for it at the left end of the button row
+  slot(t) {
+    if (!t || !t.soundButton) return;
+    const s = $("sslot");
+    if (t.onSound) t.onSound((e) => {
+      Voice.snd = e;
+    });
+    s.hidden = false;
+    t.soundButton(s, { tone: "dark" }).then((v) => {
+      if (!v) {
+        s.hidden = true;
+        t.soundButton(null).catch(() => {
+        });
+      }
+    }).catch(() => {
+      s.hidden = true;
+    });
+  },
+  good(l) {
+    const v = Voice.find(l);
+    return !!window.speechSynthesis && (/android/i.test(navigator.userAgent) || !!v && Voice.score(v) >= 8);
+  },
+  // only voices that sound like a person; joke voices and robots are ranked last
+  score: (v) => (/natural|neural|premium|enhanced|siri|优质|高音质|增强|自然/i.test(v.name) ? 20 : 0) + (/google|xiaoxiao|xiaoyi|yunxi|aria|jenny|ana\b/i.test(v.name) ? 8 : 0) + (/samantha|karen|daniel|婷婷|tingting|月|lili/i.test(v.name) ? 4 : 0) + (/en[-_]us|zh[-_]cn/i.test(v.lang) ? 2 : 0) - (/albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|espeak/i.test(v.name) ? 30 : 0),
+  find(l) {
+    const want = l === "zh" ? /^(zh|cmn)([-_](cn|hans|sg))?$/i : /^en([-_]|$)/i;
+    return Voice.voices.filter((v) => want.test(v.lang)).sort((a, b) => Voice.score(b) - Voice.score(a))[0];
+  },
+  /* 声音从开口到听见会慢半拍。出题要等“听得见了”再亮出来，点完要马上停，不然上一题的声音会跑到下一题 */
+  h: null,
+  rowFn: null,
+  go(id) {
+    const h = Voice.h;
+    if (h && h.id === id && !h.ok) {
+      h.ok = true;
+      h.r(true);
+    }
+  },
+  wait(id) {
+    const h = { id, ok: false };
+    h.p = new Promise((r) => {
+      h.r = r;
+    });
+    Voice.h = h;
+  },
+  heard(max = 1.3) {
+    const h = Voice.h;
+    return !h || h.ok ? Promise.resolve(true) : Promise.race([h.p, pause(max).then(() => false)]);
+  },
+  stop() {
+    Voice.go(Voice.id);
+    Voice.rowFn = null;
+    Voice.id++;
+    if (Voice.src) {
+      try {
+        Voice.src.stop();
+      } catch (x) {
+      }
+      Voice.src = null;
+    }
+    try {
+      window.speechSynthesis && speechSynthesis.cancel();
+    } catch (x) {
+    }
+    if (Voice.busyC && Voice.ct) {
+      Voice.busyC = false;
+      try {
+        Promise.resolve(Voice.ct.stop()).catch(() => {
+        });
+      } catch (x) {
+      }
+    }
+    Voice.on = false;
+    if (Voice.done) {
+      const d = Voice.done;
+      Voice.done = null;
+      d();
+    }
+    Snd.duck(false);
+    $("sub") && ($("sub").hidden = true);
+  },
+  line(id) {
+    const e = G.sub === "en" && LINES_E[id];
+    if (e) return { id: id + "~e", l: "en", t: e };
+    const v = LINES[id];
+    return Array.isArray(v) ? { id, l: v[0], t: v[1] } : { id, l: "zh", t: v || id };
+  },
+  // battle calls are quick and urgent, teaching lines keep a calm pace a child can repeat
+  pace: (id) => /^(i_|s_|b_|f_|g_|k_|m_fire|m_more|combo|hero|got|friend|fly|pair)/.test(id) ? 1.16 : /^(c|w|n|q|u)/.test(id) ? 1.05 : 1,
+  denied: false,
+  snd: null,
+  // snd: the platform's own sound button, where it draws one
+  /* 一局里只用一种声音：不会中途换 */
+  engine() {
+    if (Voice.mode === "off") return "none";
+    if (Voice.mode !== "device" && Voice.ct && !document.fullscreenElement && !(Voice.snd && Voice.snd.drawn && !Voice.snd.on)) return "host_";
+    if (Voice.mode === "host_") return "none";
+    return window.speechSynthesis && (Voice.mode === "device" || !Voice.denied) ? "device" : "none";
+  },
+  state() {
+    const n = Clips.has.size, e = Voice.engine(), v = Voice.find("zh"), a = n ? "优先播放您录的 ".concat(n, " 句，其他的") : "现在";
+    if (window.APK) return e === "device" && XJ.ready() ? "".concat(a, "用这台平板自带的声音").concat(XJ.has("en") ? "" : "，它没有英语声音，英语会念得不准", "。觉得不自然，可以换一个声音，或者在下面录您自己的声音。") : a + "不朗读，只显示字幕。" + (Voice.mode === "off" ? "" : "这台平板还没有朗读声音，点“换朗读声音”装一个，或者在下面录您自己的声音。");
+    return a + (e === "host_" ? "" : e === "device" ? "用这台设备自带的语音".concat(v ? "（" + v.name + "）" : "", "。想要更好听的声音，可以在下面录您自己的。") : "不朗读，只显示字幕。");
+  },
+  // say one or more lines by id. o.soft: skip it when something is already being said
+  async say(ids, o = {}) {
+    var _a;
+    ids = [].concat(ids);
+    if (G.ff) return;
+    if (o.soft && Voice.on) return;
+    if (o.extra && Voice.engine() === "host_" && !ids.every((i) => Clips.has.has(i) || Voice.pack && Voice.pack.m[i])) {
+      await pause(o.min || 0.3);
+      return;
+    }
+    Voice.stop();
+    const id = Voice.id, L = ids.map(Voice.line);
+    Voice.wait(id);
+    const est = Math.min(3.2, 0.5 + L.reduce((a, s) => a + s.t.length * (s.l === "zh" ? 0.17 : 0.065), 0));
+    if (o.show !== false && !o.soft) Voice.sub(L.map((s) => s.t).join(" "));
+    if (Voice.mode === "off" || !Snd.on) {
+      Voice.go(id);
+      await pause(Math.min((_a = o.min) != null ? _a : 1.2, est));
+      if (id === Voice.id) Voice.sub("");
+      return;
+    }
+    Voice.on = true;
+    Snd.duck(true);
+    const end = new Promise((r) => {
+      Voice.done = r;
+    }), here = () => id === Voice.id;
+    const run = async () => {
+      if (Voice.mode !== "device" && !Voice.ct) await Voice.ctReady;
+      for (let i = 0; i < L.length; i++) {
+        if (!here()) return;
+        const s = L[i], P = Voice.pack;
+        if (Clips.has.has(s.id)) {
+          const b = await Clips.get(s.id);
+          if (b && here()) {
+            Voice.go(id);
+            await Voice.play(b);
+            Voice.last = "rec";
+            continue;
+          }
+        }
+        if (P && P.m[s.id]) {
+          if (here()) {
+            Voice.go(id);
+            await Voice.play(P.b, ...P.m[s.id]);
+            Voice.last = "pack";
+          }
+          continue;
+        }
+        if (Voice.engine() === "host_") {
+          if (performance.now() > Voice.cool) {
+            let k = i;
+            while (k < L.length && !Clips.has.has(L[k].id) && !(P && P.m[L[k].id])) k++;
+            if (await Voice.cloud(L.slice(i, k), id)) {
+              Voice.last = "host_";
+              i = k - 1;
+              continue;
+            }
+            if (!here()) return;
+          }
+          if (Voice.engine() === "host_" && !(Voice.cool - performance.now() > 4e4 && Voice.good(s.l))) {
+            Voice.go(id);
+            await pause(est / L.length);
+            continue;
+          }
+        }
+        if (here() && (Voice.engine() === "device" || Voice.cool > performance.now()) && Voice.mode !== "host_" && await Voice.device(s, () => Voice.go(id))) {
+          Voice.last = "device";
+          continue;
+        }
+        if (here()) {
+          Voice.go(id);
+          await pause(est / L.length);
+        }
+      }
+    };
+    await Promise.race([run(), end, new Promise((r) => setTimeout(r, 14e3))]);
+    if (here()) {
+      Voice.on = false;
+      Voice.done = null;
+      Snd.duck(false);
+      Voice.sub("");
+    }
+  },
+  // the number just tapped, only in the parents' own recordings: those start at once. Any other voice is late and would name the tap before
+  quick(id) {
+    if (G.ff || Voice.mode === "off" || !Snd.on || !Clips.has.has(id)) return;
+    Clips.get(id).then((b) => {
+      if (b) {
+        Voice.cut();
+        Voice.play(b);
+      }
+    });
+  },
+  cut() {
+    if (Voice.src) {
+      try {
+        Voice.src.stop();
+      } catch (x) {
+      }
+      Voice.src = null;
+    }
+  },
+  // a row of short words, one after another: fn(i) runs at the very moment word i is heard
+  async row(ids, fn, gap = 0.42) {
+    Voice.stop();
+    const id = Voice.id, L = ids.map(Voice.line), here = () => id === Voice.id, e = Voice.mode === "off" || !Snd.on || G.ff ? "none" : Voice.engine(), done = /* @__PURE__ */ new Set(), hit = (i) => {
+      if (here() && !done.has(i) && i < L.length) {
+        for (let k = 0; k <= i; k++) if (!done.has(k)) {
+          done.add(k);
+          fn(k);
+        }
+      }
+    };
+    if (e === "host_" && performance.now() > Voice.cool) {
+      Voice.on = true;
+      Snd.duck(true);
+      Voice.wait(id);
+      Voice.rowFn = hit;
+      await Promise.race([Voice.cloud(L, id), new Promise((r) => setTimeout(r, 1500 + L.length * 1300))]);
+      if (!here()) return;
+      Voice.on = false;
+      Voice.rowFn = null;
+      Snd.duck(false);
+    } else if (e === "device" && Voice.good("zh")) {
+      Voice.on = true;
+      Snd.duck(true);
+      for (let i = 0; i < L.length && here(); i++) await Voice.device(L[i], () => hit(i));
+      if (!here()) return;
+      Voice.on = false;
+      Snd.duck(false);
+    }
+    for (let i = 0; i < L.length && here(); i++) if (!done.has(i)) {
+      hit(i);
+      await pause(gap);
+    }
+  },
+  sub(t) {
+    const c = $("sub");
+    if (!c) return;
+    if (!t || G.ff) {
+      c.hidden = true;
+      return;
+    }
+    c.textContent = t;
+    c.hidden = false;
+  },
+  play(b, off, dur) {
+    return new Promise((res) => {
+      var _a, _b;
+      const c = Snd.cx;
+      if (!c) return res();
+      const a = c.createBufferSource(), g = c.createGain();
+      a.buffer = b;
+      g.gain.value = (b._g || 1) * Snd.gv();
+      a.connect(g);
+      g.connect(Snd.master);
+      a.onended = () => {
+        if (Voice.src === a) Voice.src = null;
+        res();
+      };
+      Voice.src = a;
+      a.start(0, (_a = off != null ? off : b._a) != null ? _a : 0, (_b = dur != null ? dur : b._d) != null ? _b : void 0);
+    });
+  },
+  cloud(list, id) {
+    const t = Voice.ct;
+    Voice.busyC = true;
+    return t.speak(list.map((s, k) => ({ id: id + "." + k, text: s.t, language: s.l === "zh" ? "zh-CN" : "en-US", voice: Voice.tone, rate: Voice.pace(s.id), gapBeforeMs: 60 })), { rate: 1 }).then(() => true, (x) => {
+      const c = x && x.code;
+      if (c === "stopped") {
+        if (x.reason === "viewer_stopped") Voice.cool = performance.now() + 6500;
+        return true;
+      }
+      if (c === "rate_limited") Voice.cool = performance.now() + Math.min(x.retryAfterMs || 2e4, 6e5);
+      else if (c === "not_granted") {
+        Voice.ct = null;
+        Voice.denied = true;
+      } else if (c === "unavailable") Voice.ct = null;
+      return false;
+    }).finally(() => {
+      if (id === Voice.id) Voice.busyC = false;
+    });
+  },
+  device(s, on) {
+    return new Promise((res) => {
+      const S = window.speechSynthesis;
+      if (!S || !window.SpeechSynthesisUtterance) return res(false);
+      const u = new SpeechSynthesisUtterance(s.t);
+      u.lang = s.l === "zh" ? "zh-CN" : "en-US";
+      const v = Voice.find(s.l);
+      if (!v && Voice.voices.length) return res(false);
+      if (v) u.voice = v;
+      {
+        const p = Voice.pace(s.id);
+        u.rate = (s.l === "zh" ? 1 : 0.95) * p;
+        u.pitch = p > 1.1 ? 1.12 : 1;
+      }
+      u.volume = Math.min(1, Snd.v.voice / 80);
+      let st = false, fin = false;
+      const end = (ok) => {
+        if (fin) return;
+        fin = true;
+        clearInterval(w);
+        res(ok);
+      };
+      u.onstart = () => {
+        st = true;
+        if (on) on();
+      };
+      u.onend = () => end(true);
+      u.onerror = (x) => end(st || /interrupt|cancel|not-allowed/.test(x.error || ""));
+      const t0 = performance.now(), lim = 3e3 + s.t.length * (s.l === "zh" ? 380 : 140);
+      const w = setInterval(() => {
+        const e = performance.now() - t0;
+        if (!st && !S.speaking && !S.pending && e > 1500 || e > lim) end(st);
+      }, 200);
+      Voice._u = u;
+      try {
+        S.speak(u);
+      } catch (x) {
+        end(false);
+      }
+    });
+  }
+};
+const pause = (s) => G.frozen && !window.__shot ? new Promise((r) => setTimeout(r, s * 1e3)) : G.wait(s);
+const Rec = {
+  groups: [["汉字口令", Object.keys(ZH).map((c) => "c" + c)], ["汉字教学（涂一涂）", Object.keys(ZH).map((c) => "d" + c)], ["英语单词", Object.keys(EN).map((w) => "c_" + w)], ["英语拼读", Object.keys(EN).map((w) => "w_" + w)], ["数数", Array.from({ length: 20 }, (_, i) => "n" + (i + 1))], ["数字岛的题目", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i).map((t) => "y" + t)], ["数字岛的答案", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i && kind(t) !== "num").map((t) => "x" + t)], ["组词", Object.values(WORDS).flat().map((x) => "W" + x)], ["句子", Object.keys(SENTS).flatMap((k) => SENTS[k].map((q, i) => "S".concat(k, "_").concat(i)))], ["动物叫声", Object.keys(CRY).filter((t) => t !== "bus" && t !== "van").map((t) => "a_" + t)], ["汉字决战", Object.keys(ZH).map((c) => "b" + c)], ["英语决战", Object.keys(EN).map((w) => "v_" + w)], ["提示和夸奖", ["b_ko", "b_hardn", "g_big", "b_fail", "x_no", "combo", "m_load", "m_big", "m_ord", "pair", "fly", "got", "friend"]]],
+  st: null,
+  async mic() {
+    if (Rec.st && Rec.st.active) return Rec.st;
+    if (!navigator.mediaDevices || !window.MediaRecorder) throw { name: "NotFoundError" };
+    Rec.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    return Rec.st;
+  },
+  close() {
+    if (Rec.st) {
+      Rec.st.getTracks().forEach((t) => t.stop());
+      Rec.st = null;
+    }
+  },
+  draw() {
+    const b = $("recs");
+    b.innerHTML = "";
+    let n = 0, all = 0;
+    for (const [g, ids] of Rec.groups) {
+      const d = el("details"), s = el("summary", "", g);
+      const done = ids.filter((i) => Clips.has.has(i)).length;
+      n += done;
+      all += ids.length;
+      s.append(el("i", "", " ".concat(done, " / ").concat(ids.length)));
+      d.append(s);
+      for (const id of ids) d.append(Rec.row(id));
+      if (Rec.op === g) d.open = true;
+      d.ontoggle = () => {
+        if (d.open) Rec.op = g;
+      };
+      b.append(d);
+    }
+    $("recn").textContent = n ? "已经录好 ".concat(n, " 句，共 ").concat(all, " 句。") : "还没有录音。";
+  },
+  row(id) {
+    const v = id.startsWith("a_") ? { t: "".concat(id.slice(2), "　").concat(CRY[id.slice(2)][1]) } : Voice.line(id), r = el("div", "rr"), t = el("span", "", v.t), a = el("button", "pb2" + (Clips.has.has(id) ? " g" : ""), Clips.has.has(id) ? "重录" : "按住说话"), p = el("button", "pb2 g", "听"), x = el("button", "pb2 g", "删除");
+    p.hidden = x.hidden = !Clips.has.has(id);
+    let mr = null, on = false;
+    const start = async (e_) => {
+      e_.preventDefault();
+      if (on) return;
+      on = true;
+      Snd.init();
+      let st;
+      try {
+        st = await Rec.mic();
+      } catch (y) {
+        on = false;
+        $("recm").textContent = y && y.name === "NotFoundError" ? "没有找到麦克风。" : window.APK ? "还不能用麦克风。请到平板的“设置”里找到“星甲侠学习战”，在权限里允许麦克风，再试一次。" : "这里用不了麦克风。请在平板的 Chrome 里打开游戏，允许使用麦克风后再试。";
+        return;
+      }
+      if (!on) {
+        $("recm").textContent = "麦克风准备好了，按住按钮说话，说完松开。";
+        return;
+      }
+      const ch = [];
+      mr = new MediaRecorder(st);
+      mr.ondataavailable = (q) => ch.push(q.data);
+      mr.onstop = async () => {
+        const ab = await new Response(new Blob(ch, { type: mr.mimeType })).arrayBuffer();
+        if (ab.byteLength < 1500) {
+          $("recm").textContent = "太短了，按住再说一次。";
+          return;
+        }
+        await Clips.put(id, ab);
+        $("recm").textContent = "录好了：" + v.t;
+        const b = await Clips.get(id);
+        if (b) Voice.play(b);
+        Rec.draw();
+      };
+      mr.start();
+      a.textContent = "正在录…";
+      a.classList.add("rec");
+    };
+    const stop = () => {
+      on = false;
+      a.classList.remove("rec");
+      a.textContent = Clips.has.has(id) ? "重录" : "按住说话";
+      if (mr && mr.state === "recording") {
+        const m = mr;
+        setTimeout(() => m.stop(), 180);
+      }
+    };
+    a.addEventListener("pointerdown", start);
+    for (const k of ["pointerup", "pointercancel", "pointerleave"]) a.addEventListener(k, stop);
+    a.addEventListener("contextmenu", (q) => q.preventDefault());
+    p.onclick = async () => {
+      Snd.init();
+      const b = await Clips.get(id);
+      if (b) Voice.play(b);
+    };
+    x.onclick = () => {
+      Clips.del(id);
+      Rec.draw();
+    };
+    r.append(t, a, p, x);
+    return r;
+  }
+};
