@@ -1,5 +1,5 @@
 "use strict";
-const G = { time: 0, ts: 1, tw: [], run: 0, ff: false, night: 0, pow: 1, dim: 1, cdim: 1, phase: "boot", pals: [], log: [], hooks: /* @__PURE__ */ new Set(), clones: null, mate: null, tr: null };
+const G = { time: 0, ts: 1, tw: [], run: 0, ff: false, night: 0, pow: 1, dim: 1, cdim: 1, phase: "boot", pals: [], log: [], hooks: /* @__PURE__ */ new Set(), clones: null, mate: null, cast: [], tr: null };
 const SUB = { en: ["英语", "#ff7fa8"], zh: ["识字", "#ffc73a"], ma: ["数学", "#5fd6ff"] };
 G.tween = (dur, fn, ez = "io") => new Promise((res) => {
   G.tw.push({ t: 0, dur, fn, ez: ease[ez], res });
@@ -52,6 +52,7 @@ G.sim = (dt) => {
   if (!h.frozen) h.update(dt);
   m.update(dt);
   if (G.mate) G.mate.update(dt);
+  for (const a of G.cast) a.update(dt);
   Props.step(dt);
   if (G.tr && G.tr.tick) G.tr.tick(dt);
   if (G.each) G.each(dt);
@@ -88,6 +89,7 @@ G.render = (dt) => {
     if (G.clones) G.clones.forEach((c) => heroAt(u, c));
     m.draw(u);
     if (G.mate) G.mate.draw(u);
+    for (const a of G.cast) a.draw(u);
     Props.draw(u);
   });
   const ST = VX.st.on && VX.st.k > 0;
@@ -100,6 +102,7 @@ G.render = (dt) => {
   if (G.clones) G.clones.forEach((c) => heroAt(E.mesh, c));
   m.draw(E.mesh);
   if (G.mate) G.mate.draw(E.mesh);
+  for (const a of G.cast) a.draw(E.mesh);
   Props.draw(E.mesh);
   if (ST) {
     gl.depthRange(0.5, 1);
@@ -121,6 +124,7 @@ G.render = (dt) => {
   E.drawParticles();
   m.drawGlass();
   if (G.mate) G.mate.drawGlass();
+  for (const a of G.cast) a.drawGlass();
   VX.draw(1);
   W.drawGlassy();
   VX.draw(2);
@@ -1316,7 +1320,7 @@ const near3 = (w, A) => {
   return A.filter((t) => {
     const k = Pack.ix[Pack.id(w, t)];
     if (!k || K.has(k)) return true;
-    if (K.size > 2) return false;
+    if (K.size > 5) return false;
     K.add(k);
     return true;
   });
@@ -1328,7 +1332,7 @@ const poolOf = (L) => {
   }, top = (L_, n) => L_.map((t) => [sc(t), t]).sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => x[1]), own = top(Save.d.own[w].filter((t) => !L.it.includes(t)), 10), old = top(learned(w).filter((t) => !L.it.includes(t) && !own.includes(t)), 10), N = near3(w, [...own, ...old]);
   return { own: own.filter((t) => N.includes(t)), old: old.filter((t) => N.includes(t)) };
 };
-const foesOf = (L) => L.gang || (L.gang = L.ch ? shuffle(SPECS.filter((k, i) => k !== L.mon && i < ((L.cp || 0) < 3 ? 4 : (L.cp || 0) < 6 ? 6 : 8))).slice(0, L.ch) : []);
+const foesOf = (L) => L.gang || (L.gang = L.ch ? shuffle(SPECS.filter((k, i) => k !== L.mon && i < ((L.cp || 0) < 3 ? 4 : (L.cp || 0) < 6 ? 6 : 8))).sort((a, b) => window.APK ? 0 : !!Mons.ok[b] - !!Mons.ok[a]).slice(0, L.ch) : []);
 G.play = async (L) => {
   Tmr.swap(L);
   Tmr.w = L.w;
@@ -1345,7 +1349,7 @@ G.play = async (L) => {
   const r0 = G.run;
   L.pool = poolOf(L);
   Mic.probe();
-  const pics = [...L.it, ...L.pool.own, ...L.pool.old], gang = foesOf(L).concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, L.it) : [];
+  const pics = [...L.it, ...L.pool.own, ...L.pool.old], gang = foesOf(L).concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, L.it, L) : [];
   Pack.take(Pack.of(L.w, [...L.pool.own, ...L.pool.old]));
   if (!Pack.all(vk) || !Mons.ok[key] || !Xf.ready(L.w) || !Pic.ready(L.w, pics) || !gang.every((k) => Mons.ok[k]) || !W.has(placeOf(key, L.rg))) {
     $("busy").hidden = false;
@@ -1353,8 +1357,8 @@ G.play = async (L) => {
     const ok = (await Promise.all([Mons.get(key), Xf.get(L.w), Pic.need(L.w, pics), Pack.take(vk).then(() => true), ...gang.map(Mons.get), W.need(placeOf(key, L.rg))])).every(Boolean);
     if (G.run !== r0) return;
     if (!ok) {
-      $("busy").textContent = "网络不太好，没有加载出来。";
-      await new Promise((r) => setTimeout(r, 1800));
+      $("busy").textContent = navigator.onLine === false ? "现在没有网络，这一关还没下载过。先玩玩过的关吧！" : "网络不太好，没有加载出来。";
+      await new Promise((r) => setTimeout(r, navigator.onLine === false ? 3200 : 1800));
       $("busy").hidden = true;
       if (G.run === r0) G.map(L.w, L.cp);
       return;
@@ -1403,6 +1407,7 @@ G.play = async (L) => {
     G.night = 0.14;
     G.pow = 0.06;
   }
+  Ahead.next(L);
   const plan = window.__plan ? window.__plan(L) : G.plan(L);
   for (let i = 0; i < plan.length; i++) {
     settle();
@@ -1504,9 +1509,13 @@ const Mons = {
   get(k) {
     return Mons.p[k] || (Mons.p[k] = (async () => {
       try {
-        const s = SPEC[k], b = await grab(s.file);
+        const s = SPEC[k], b = await Ahead.take(s.file);
         E.loadModels(await E.unpack(b), "mon_" + k);
         Mons.ok[k] = new Monster(k);
+        if (G.mon === Mons.nil && !["load", "battle", "book"].includes(G.phase)) {
+          const o = Mons.nil;
+          G.mon = Object.assign(Mons.ok[k], { pos: [...o.pos], ry: o.ry, gt: [...o.gt], vis: o.vis });
+        }
         return true;
       } catch (x) {
         console.error(x);
@@ -1517,13 +1526,20 @@ const Mons = {
   }
 };
 const PLACE = [null, "farm", "sea"], placeOf = (k, rg) => PLACE[rg] || SPEC[k].theme;
+Mons.none = () => {
+  const f = () => {
+  }, p = () => Promise.resolve();
+  G.mon = Mons.nil = Object.assign(Object.create(Monster.prototype), { key: "wala", sp: SPEC.wala, pos: [0, 0, 0], ry: 0, scale: 1, r: { x: 0, y: 0, z: 0, ry: 0, rx: 0, rz: 0, sx: 1, sy: 1 }, gl_: [], gt: [0, 0], flash: [1, 1, 1, 0], tn: [0, 0, 0, 0], vis: false, update: f, draw: f, drawGlass: f, reset: f, stop: f, solve: f, say: f, bump: f, play: p, at: () => [0, 0, 0] });
+};
 G.use = (k, rg) => {
-  G.mon = Mons.ok[k];
-  W.theme(placeOf(k, rg));
+  G.mon = Mons.ok[k] || Mons.nil;
+  W.theme(PLACE[rg] || (SPEC[k] ? SPEC[k].theme : "dusk"));
 };
 G.clean = (kv) => {
   Sup.clean();
   Tale.leave();
+  if (!Book.keep) Book.shut();
+  Book.st = null;
   if (Cloud.pending) {
     Cloud.pending = false;
     Save.build();
@@ -1539,6 +1555,7 @@ G.clean = (kv) => {
   G.cdim = E.env.cdim = 1;
   G.clones = null;
   G.mate = null;
+  G.cast = [];
   W.bare = false;
   G.sh = null;
   G.pals = [];
@@ -1644,6 +1661,7 @@ G.start = async () => {
   $("tmic").hidden = true;
   G.phase = "battle";
   Mic.probe();
+  Ahead.start();
   if (G.seen) return G.isles();
   G.seen = 1;
   if (!W.has("dusk")) {

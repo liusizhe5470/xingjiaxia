@@ -87,6 +87,7 @@ const Pack = {
     return Pack.job || (Pack.job = grab("v/ix.json").then((a) => {
       const j = JSON.parse(new TextDecoder().decode(new Uint8Array(a)));
       for (const k in j) {
+        Pack.ks.add(k);
         let o = 0;
         for (const [n, ...L] of j[k]) {
           for (const id of L) {
@@ -116,8 +117,8 @@ const Pack = {
     });
     Pack.p.set(k, q);
     for (const x of Pack.p.keys()) {
-      if (Pack.p.size <= 14) break;
-      if (x !== "a") {
+      if (Pack.p.size <= 26) break;
+      if (x !== "a" && x !== "ae") {
         Pack.p.delete(x);
         Pack.done.delete(x);
       }
@@ -130,7 +131,8 @@ const Pack = {
   },
   // 几样东西要用到的那几包；数字岛还要带上数字
   id: (w, t) => w === "zh" ? "c" + t : w === "en" ? "c_" + t : "q" + t,
-  of: (w, L) => [...new Set([...L.map((t) => Pack.ix[Pack.id(w, t)]), ...w === "ma" ? ["n0", ...L.map((t) => Pack.ix["n" + val(t)])] : []].filter(Boolean))],
+  of: (w, L, lv) => [...new Set([...lv ? ["a", ...w === "en" ? ["ae"] : []] : [], ...L.map((t) => Pack.ix[Pack.id(w, t)]), ...lv && lv.cp !== void 0 && Pack.ks.has(w + lv.cp + "s") && (lv.rev || lv.daily || lv.tp === "sent" || lv.tp === "mix") ? [w + lv.cp + "s"] : [], ...w === "ma" ? ["n0", ...L.map((t) => Pack.ix["n" + val(t)])] : []].filter(Boolean))],
+  ks: /* @__PURE__ */ new Set(),
   take: (K) => !Pack.ok ? Promise.resolve(true) : Promise.race([Promise.all(K.map(Pack.file)), new Promise((r) => setTimeout(r, 7e3))]),
   all: (K) => !Pack.ok || K.every((k) => Pack.done.has(k)),
   done: /* @__PURE__ */ new Set(),
@@ -432,6 +434,64 @@ const Voice = {
       Snd.duck(false);
       Voice.sub("");
     }
+  },
+  /* 念一整句，念到第几个字就叫一声 fn(第几个)。T 是每个字从第一个字开口算起的时间；没有配好的声音时，按差不多的快慢来 */
+  async story(id, T, n, fn) {
+    Voice.stop();
+    const me = Voice.id, s = Voice.line(id), here = () => me === Voice.id;
+    let k = 0;
+    const hit = (t) => {
+      while (here() && k < n && t >= T[k] - 0.05) fn(k++);
+    };
+    if (!T || T.length !== n) T = Array.from({ length: n }, (_, i) => i * (s.l === "zh" ? 0.36 : 0.42));
+    if (Voice.mode === "off" || !Snd.on || G.ff) {
+      for (; k < n && here(); ) {
+        fn(k++);
+        await pause(0.42);
+      }
+      return here();
+    }
+    Voice.on = true;
+    Snd.duck(true);
+    Voice.wait(me);
+    const b = Voice.mine(s) ? await Voice.clip(s) : null;
+    if (!here()) return false;
+    let ok = true;
+    if (b) {
+      if (b._k === "rec") {
+        const d = (b._d || b.duration) - 0.2;
+        T = T.map((_, i) => i / n * d);
+      }
+      Voice.go(me);
+      const c = Snd.cx, t0 = c.currentTime, lat = Math.min(0.25, c.outputLatency || c.baseLatency || 0), off = G.on(() => hit(c.currentTime - t0 - lat - 0.02));
+      await Voice.play(b);
+      off();
+    } else {
+      let off = null;
+      const go = () => {
+        Voice.go(me);
+        let t = 0;
+        off = G.on((dt) => {
+          t += dt;
+          hit(t);
+        });
+      };
+      ok = await Voice.device(s, go);
+      if (!off && here()) {
+        go();
+        await pause(T[n - 1] + 0.5);
+      }
+      if (off) off();
+    }
+    if (!here()) return false;
+    while (k < n && here()) fn(k++);
+    await pause(0.25);
+    if (here()) {
+      Voice.on = false;
+      Voice.done = null;
+      Snd.duck(false);
+    }
+    return ok;
   },
   // the number just tapped: said at once, and only the newest one. A voice that comes late would name the tap before
   qn: 0,

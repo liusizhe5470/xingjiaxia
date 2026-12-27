@@ -79,6 +79,15 @@ const Snd = {
   },
   files: (n) => n === "title" ? ["title"] : [n + "A", n + "B"],
   // a song is fetched when it is first wanted, and only a few stay unpacked: one takes about 13 MB of memory
+  // 短的声音都放在几个大包里：sfx 音效，vox 星甲侠和怪兽的叫声，zoo 动物叫，sup 大招，win 过关
+  gp: {},
+  grp: (n) => Snd.gp[n] || (Snd.gp[n] = grab("snd/".concat(n, ".mp3")).then((b) => {
+    Snd.give(n, b);
+    return true;
+  }).catch(() => {
+    delete Snd.gp[n];
+    return false;
+  })),
   got: {},
   keep: [],
   need(name) {
@@ -93,7 +102,7 @@ const Snd = {
         Snd.got[f] = 0;
       }
     }
-    for (const f of Snd.files(name)) if (!Snd.got[f]) Snd.got[f] = grab("snd/".concat(f, ".mp3")).then((b) => Snd.give(f, b)).catch(() => {
+    for (const f of Snd.files(name)) if (!Snd.got[f]) Snd.got[f] = Ahead.take("snd/".concat(f, ".mp3")).then((b) => Snd.give(f, b)).catch(() => {
       Snd.got[f] = 0;
     });
   },
@@ -164,7 +173,7 @@ const Snd = {
   duck(d) {
     Snd.dk = d;
     if (!Snd.mus) return;
-    const c = Snd.cx.currentTime, q = Snd.v.quiet, h = Snd.hot, t = d || Snd.qt ? 0.05 : 0.22, z = Snd.qt ? 0 : 1, m = z * Snd.gm() * (1 + 1.1 * h), f = z * Snd.gf() * (1 + 0.45 * h);
+    const c = Snd.cx.currentTime, q = Snd.v.quiet, h = Snd.hot, t = d || Snd.qt ? 0.05 : 0.22, z = Snd.qt ? 0 : 1, m = z * Snd.gm() * (1 + 1.1 * h) * (Snd.calm ? 0.5 : 1), f = z * Snd.gf() * (1 + 0.45 * h);
     Snd.mus.gain.setTargetAtTime(m * (d ? q ? 0.1 + 0.14 * h : 0.45 : 1), c, t);
     Snd.fx.gain.setTargetAtTime(f * (d ? q ? 0.32 + 0.26 * h : 0.8 : 1), c, t);
     if (Snd.zoo) Snd.zoo.gain.setTargetAtTime(Snd.gz(), c, 0.05);

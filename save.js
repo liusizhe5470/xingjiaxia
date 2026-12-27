@@ -53,7 +53,7 @@ const LV = {
     if (h.length > 80) h.splice(1, 1);
   }
 };
-const blank = (ep) => ({ v: 3, mv: 2, ep: ep || 0, prog: { zh: 0, en: 0, ma: 0 }, star: { zh: [], en: [], ma: [] }, own: { zh: [], en: [], ma: [] }, sup: [], mem: {}, stat: { en: [0, 0], zh: [0, 0], ma: [0, 0] }, wins: 0, cnt: Array(NMON).fill(0), log: {}, pre: {}, look: [], fed: Array(NMON).fill(0), ate: {}, pal: null, tale: 0, tmr: null, ph: { s: {}, r: {} }, gear: Object.assign({}, ...SUBS.map((w) => ({ [w]: { g: 0, r: 0, x: 0, t: 0, b: 0, l: "", h: [] } }))) });
+const blank = (ep) => ({ v: 3, mv: 2, ep: ep || 0, prog: { zh: 0, en: 0, ma: 0 }, star: { zh: [], en: [], ma: [] }, own: { zh: [], en: [], ma: [] }, sup: [], mem: {}, stat: { en: [0, 0], zh: [0, 0], ma: [0, 0] }, wins: 0, cnt: Array(NMON).fill(0), log: {}, pre: {}, look: [], fed: Array(NMON).fill(0), ate: {}, pal: null, tale: 0, bk: {}, tmr: null, ph: { s: {}, r: {} }, gear: Object.assign({}, ...SUBS.map((w) => ({ [w]: { g: 0, r: 0, x: 0, t: 0, b: 0, l: "", h: [] } }))) });
 const newDay = () => ({ t: 0, lv: 0, q: [0, 0, 0, 0, 0, 0], ck: [0, 0], p: [0, 0, 0, 0, 0, 0] });
 const MK = ["n", "streak", "bad", "e", "o", "q", "g", "d", "f", "l"], packM = (M) => {
   const r = {};
@@ -127,6 +127,7 @@ const Save = {
     });
     for (const k in s.ate || {}) d.ate[k] = Math.max(d.ate[k] || 0, +s.ate[k] || 0);
     if (s.tale) d.tale = 1;
+    for (const k in s.bk || {}) d.bk[k] = Math.max(d.bk[k] || 0, Math.min(99, +s.bk[k] || 0));
     for (const k of ["s", "r"]) for (const x in (s.ph || {})[k] || {}) {
       const a = d.ph[k][x], b = s.ph[k][x];
       if (Array.isArray(b) && (!a || b[0] > a[0])) d.ph[k][x] = b.slice(0, 3).map(Number);

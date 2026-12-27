@@ -1,12 +1,13 @@
 "use strict";
-const SIZES = { "core.bin": 1924315, "m1.bin": 693340, "m2.bin": 357351, "m3.bin": 579473, "m4.bin": 335349, "xs.bin": 390088, "xz.bin": 990617, "xe.bin": 1257607, "m5.bin": 457553, "m6.bin": 476349, "m7.bin": 275348, "m8.bin": 517739 };
+const SIZES = { "hero.bin": 517905 };
 let got = 0, total = 0;
 const bar = (k) => {
   $("lb").style.width = Math.min(96, 3 + k * 93) + "%";
   $("badge").querySelector(".fg").style.strokeDashoffset = 301.6 * (1 - Math.min(0.97, k));
 };
+const ver = (u) => window.XV && XV[u] ? u + "?v=" + XV[u] : u;
 const grab = async (u, track) => {
-  const r = await fetch(u);
+  const r = await fetch(ver(u));
   if (!r.ok) throw new Error(u + " " + r.status);
   if (!track || !r.body) return r.arrayBuffer();
   const rd = r.body.getReader(), P = [];
@@ -52,6 +53,7 @@ const boot = async (state) => {
   Par.wire();
   Eye.wire();
   Shout.wire();
+  Book.wire();
   if (state) G.seen = state.seen;
   Eye.load();
   Cloud.start();
@@ -81,18 +83,17 @@ const boot = async (state) => {
     $("lt").textContent = "画面中断了，正在重新打开…";
     setTimeout(() => location.reload(), 900);
   });
-  const c = Save.d.cnt, far = Math.max(...SUBS.map((w) => Save.d.prog[w])), ALL = SPECS.filter((k, i) => i < (far > 29 ? 8 : far > 14 ? 6 : 4)), first = ALL.filter((k, i) => i < 4 || c[SPEC[k].id]).sort((a, b) => c[SPEC[a].id] - c[SPEC[b].id])[0], f1 = SPEC[first].file;
-  total = SIZES["core.bin"] + SIZES[f1];
+  total = SIZES["hero.bin"];
   try {
-    const [mb, m1, sb] = await Promise.all([grab("core.bin", true), grab(f1, true), grab("sky.webp")]);
+    const [hb, sb] = await Promise.all([grab("hero.bin", true), grab("sky.webp")]);
     const sky = await createImageBitmap(new Blob([sb], { type: "image/webp" }));
     await Promise.race([document.fonts.load("900 40px GameHan", "山").then(() => Promise.all([document.fonts.load("900 40px GameLatin", "A"), document.fonts.load("900 40px GameZi", "水")])), new Promise((r) => setTimeout(r, 2500))]).catch(() => {
     });
     Pack.load().then((ok) => {
-      if (ok) Pack.file("a");
+      if (ok) Pack.file("st");
     });
-    E.loadModels(await E.unpack(mb));
-    E.loadModels(await E.unpack(m1), "mon_" + first);
+    W.raw["sky.webp"] = Promise.resolve(sb);
+    E.loadModels(await E.unpack(hb));
     E.initParticles();
     W.init(sky);
   } catch (x) {
@@ -101,9 +102,7 @@ const boot = async (state) => {
     return;
   }
   G.hero = new Hero();
-  Mons.ok[first] = new Monster(first);
-  Mons.p[first] = Promise.resolve(true);
-  W.warm(SPEC[first].theme);
+  Mons.none();
   $("title").classList.remove("wait");
   $("task").textContent = "按住徽章，变身！";
   $("badge").querySelector(".fg").style.strokeDashoffset = 301.6;
@@ -121,20 +120,25 @@ const boot = async (state) => {
     loop(t);
   });
   window.ok = 1;
-  if (!Save.d.tale) Pack.job && Pack.job.then((ok) => {
-    if (ok) Pack.file("t");
+  const c = Save.d.cnt, far = Math.max(...SUBS.map((w) => Save.d.prog[w])), ALL = SPECS.filter((k, i) => i < (far > 29 ? 8 : far > 14 ? 6 : 4)), first = ALL.filter((k, i) => i < 4 || c[SPEC[k].id]).sort((a, b) => c[SPEC[a].id] - c[SPEC[b].id])[0], lw = SUBS.slice().sort((a, b) => Save.d.prog[b] - Save.d.prog[a]);
+  if (!window.APK) {
+    Ahead.run([() => Snd.grp("sfx"), () => W.warm("dusk"), () => Snd.grp("vox"), ...Title.on ? [] : [() => Mons.get(first)]]);
+    return;
+  }
+  Mons.get(first).then(() => {
+    if (G.phase === "title") G.home();
+  });
+  Pack.load().then((ok) => {
+    if (ok) for (const k of ["a", "ae", ...Save.d.tale ? [] : ["t0"]]) Pack.file(k);
   });
   (async () => {
-    for (const n of ["sfx", "vox", "zoo", "sup"]) await grab("snd/".concat(n, ".mp3")).then((b) => Snd.give(n, b)).catch(() => {
-    });
+    for (const n of ["sfx", "vox", "zoo", "sup"]) await Snd.grp(n);
     Snd.need("title");
-    const lw = SUBS.slice().sort((a, b) => Save.d.prog[b] - Save.d.prog[a]);
     await Xf.get(lw[0]);
     for (const k of ALL) if (k !== first) await Mons.get(k);
     for (const w of lw) await Xf.get(w);
     Snd.need("boss");
-    await grab("snd/win.mp3").then((b) => Snd.give("win", b)).catch(() => {
-    });
+    await Snd.grp("win");
     for (const n in THEMES) await W.warm(n);
     for (const n of /* @__PURE__ */ new Set(["isle_zh", "isle_en", "isle_ma", "isle_n", "lock", "crown", "chest", "chest2", ...Object.values(HANZI), ...WORDS3, ...WORDS4, "apple", "star", "whistle", "balloon", "smile", "fire", "water", "rock", "wind"])) {
       const i = new Image();

@@ -113,7 +113,7 @@ const Shelf = {
     return r;
   },
   tabs() {
-    const T = [...SUBS.map((w) => [w, WORLD[w].n, "isle_" + w, "".concat(Save.d.own[w].length, "/").concat(ITEMS_(w).length), WORLD[w].c, Save.d.own[w].some((t) => Shelf.fresh(w, t))]), ["hon", "荣誉", "trophy", "", ["#a98bff", "#5a34c8"], false]];
+    const T = [...SUBS.map((w) => [w, WORLD[w].n, "isle_" + w, "".concat(Save.d.own[w].length, "/").concat(ITEMS_(w).length), WORLD[w].c, Save.d.own[w].some((t) => Shelf.fresh(w, t))]), ["hon", "荣誉", "trophy", "", ["#a98bff", "#5a34c8"], ["zh", "en"].some((w) => BOOKS[w].some((_, c) => Book.fresh(w, c)))]];
     $("sft").replaceChildren(...T.map(([k, n, p, c, C, nw]) => {
       const b = el("button", "sf-t" + (k === Shelf.tab ? " on" : ""));
       b.setAttribute("role", "tab");
@@ -247,7 +247,7 @@ const Shelf = {
       };
       return b;
     });
-    box.replaceChildren(...sec("超级绝招", "".concat(S.sup.length, "/3"), ...sup), ...sec("怪兽朋友", "".concat(S.cnt.slice(0, SPECS.length).filter(Boolean).length, "/").concat(SPECS.length), ...pal), ...sec("奖章", "".concat(M.filter((m) => m.ok).length, "/").concat(M.length), ...med));
+    box.replaceChildren(...sec("超级绝招", "".concat(S.sup.length, "/3"), ...sup), ...sec("怪兽朋友", "".concat(S.cnt.slice(0, SPECS.length).filter(Boolean).length, "/").concat(SPECS.length), ...pal), ...["zh", "en"].flatMap((w) => sec(w === "zh" ? "汉字小书" : "英语小书", "读完 ".concat(BOOKS[w].filter((_, c) => Book.n(w, c)).length, "/").concat(BOOKS[w].length), ...Book.shelf(w, box))), ...sec("奖章", "".concat(M.filter((m) => m.ok).length, "/").concat(M.length), ...med));
   },
   shut() {
     const d = $("sfd");
@@ -389,8 +389,8 @@ const Shelf = {
     G.sub = sub;
     Shelf.last = [w, t];
     q.hidden = true;
-    const need = [Xf.get(sub), w === "sup" ? true : Pic.need(w, [t])], F = SPECS.filter((k2) => Mons.ok[k2]), P = F.filter((k2) => Save.d.cnt[SPEC[k2].id]), k = pick(P.length ? P : F), rg = w === "sup" ? 0 : LVOF[t] / 15 | 0;
-    need.push(W.need(placeOf(k, rg)));
+    const need = [Xf.get(sub), w === "sup" ? true : Pic.need(w, [t])], F = SPECS.filter((k2) => Mons.ok[k2]), P = F.filter((k2) => Save.d.cnt[SPEC[k2].id]), k = pick(P.length ? P : F.length ? F : [SPECS.find((k2) => Save.d.cnt[SPEC[k2].id]) || "wala"]), rg = w === "sup" ? 0 : LVOF[t] / 15 | 0;
+    need.push(W.need(placeOf(k, rg)), Mons.get(k), Snd.grp("sup"));
     $("busy").textContent = "准备中…";
     $("busy").hidden = false;
     await Promise.all(need);

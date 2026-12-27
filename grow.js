@@ -132,6 +132,10 @@ const Dash = {
     }
   },
   tiles(C) {
+    {
+      const [n, s] = Book.done(C.V || Save.d);
+      $("gbk").textContent = n ? "小书：读完 ".concat(n, " 本，一共读了 ").concat(s, " 遍（每打败一个大王送一本，汉字、英语各 9 本）。") : "小书：汉字、英语各 9 本，每打败一个大王送一本，只用学过的字。读完的会记在这里。";
+    }
     addAll($("gkp"), ...SUBS.map((w) => {
       const s = C.S[w], b = el("div"), h = el("h3", "", GS[w].n), num = el("b", "", String(s.k)), d = el("span", "dl" + (s.wk > 0 ? "" : " z"), s.wk > 0 ? "这 7 天 +".concat(s.wk) : C.play.length ? "这 7 天没有新增" : "等第一次玩"), bar = el("div", "mt");
       gtint(b, GS[w].c);
@@ -405,7 +409,7 @@ const Dash = {
       Dash.fill();
     });
     const last = Math.max(Cloud.last, ...Object.values(Cloud.docs).map((o) => o.ts));
-    $("gcl").textContent = "记录存在这台设备的浏览器里，换一台设备就看不到了。把浏览器清空，记录也会没有。";
+    $("gcl").textContent = "记录存在这台设备的浏览器里，换一台设备就看不到了。把浏览器清空，记录也会没有。玩过的关也存在这里，没有网的时候能接着玩；没玩过的，第一次玩要有网才能下载。";
     const all = [{ me: 1, id: Cloud.id, dev: Cloud.dev, s: Save.kid, ts: 0 }, ...Object.values(Cloud.docs).filter((o) => (o.ep || 0) === Save.kid.ep)].map((o) => {
       const D = Object.keys(o.s.log || {}).map(Number);
       return { ...o, d: D.length ? Math.max(...D) : 0, lv: D.reduce((a, d) => a + (+o.s.log[d].lv || 0), 0) };

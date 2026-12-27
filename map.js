@@ -1,12 +1,12 @@
 "use strict";
-const SKYS = ["sky_day.webp", "sky.webp", "sky_lava.webp", "sky_farm.webp", "sky_farm.webp", "sky_farm.webp", "sky_sea.webp", "sky_sea.webp", "sky_sea.webp"], PAGES = ["isle", "map", "bag", "loot", "card", "rest", "pet", "tale"];
+const SKYS = ["sky_day.webp", "sky.webp", "sky_lava.webp", "sky_farm.webp", "sky_farm.webp", "sky_farm.webp", "sky_sea.webp", "sky_sea.webp", "sky_sea.webp"], PAGES = ["isle", "map", "bag", "loot", "card", "rest", "pet", "tale", "book"];
 const page = (id) => {
   PAGES.forEach((k) => {
     $(k).hidden = k !== id;
   });
   if (id !== "loot") $("lot").innerHTML = "";
   $("title").classList.toggle("off", id !== "title");
-  G.cover = id === "title" || id === "isle" || id === "map" || id === "rest" || id === "tale";
+  G.cover = id === "title" || id === "isle" || id === "map" || id === "rest" || id === "tale" || id === "book";
   id === "title" ? Title.show() : Title.hide();
 };
 const openTo = (w) => Save.d.set.all ? NLV : Math.min(NLV, Save.d.prog[w] + 1);
@@ -82,6 +82,7 @@ G.map = (w, ch, kv) => {
   $("mrev").hidden = learned(w).length < 3;
   Pet.btn($("mpet"), w);
   Pet.tell(w);
+  Book.btn(w, ch);
   {
     const dc = $("mdc");
     dc.replaceChildren(...DECO[rg].map(([n, x, y, z], i) => {
@@ -186,6 +187,10 @@ G.map = (w, ch, kv) => {
   });
   const nx = Tmr.swap(level(w, now), 1);
   Snd.music("title");
+  if (!window.APK) {
+    Ahead.run(Ahead.level(nx, 1));
+    return;
+  }
   Snd.need(songOf(nx));
   Xf.get(w).then(() => Mons.get(nx.mon));
   Pack.take(Pack.of(w, chIt(w, ch)));
@@ -290,7 +295,13 @@ G.reward = async (L, miss) => {
   if (!L.daily) Save.pass(w, L.i, st);
   Play.flush();
   const got = await G.loot(L), c1 = City.done(w);
-  if (c1 > c0) await Tale.back(w, c0, c1, key);
+  if (c1 > c0) {
+    await Tale.back(w, c0, c1, key);
+    if (BOOKS[w] && !Book.n(w, c1 - 1) && !Eye.over()) {
+      await Book.open(w, c1 - 1, { gift: 1 });
+      Book.after(key, L);
+    }
+  }
   Cloud.touch(2500);
   G.phase = "card";
   page("card");
@@ -376,7 +387,8 @@ G.reward = async (L, miss) => {
 const Xf = {
   p: {},
   one(n) {
-    return Xf.p[n] || (Xf.p[n] = grab(n + ".bin").then((b) => E.unpack(b)).then((b) => {
+    return Xf.p[n] || (Xf.p[n] = Promise.all([Ahead.take(n + ".bin").then((b) => E.unpack(b)), n === "toys" ? true : Xf.one("toys")]).then(([b, t0]) => {
+      if (!t0) throw new Error("toys");
       E.loadModels(b);
       for (const [s, t] of [["toyx", "toy"], ["glyphx", "glyph"]]) if (E.models[s]) {
         Object.assign(E.models[t].part, E.models[s].part);
@@ -392,9 +404,60 @@ const Xf = {
   ready: (w) => Xf.done && Xf.done.has(w),
   done: /* @__PURE__ */ new Set(),
   async get(w) {
-    const r = await Promise.all([Xf.one("xs"), w === "zh" ? Xf.one("xz") : w === "en" ? Xf.one("xe") : true].map((p) => Promise.resolve(p)));
+    const r = await Promise.all([Xf.one("toys"), Xf.one("xs"), w === "zh" ? Xf.one("xz") : w === "en" ? Xf.one("xe") : true].map((p) => Promise.resolve(p)));
     const ok = r.every(Boolean);
     if (ok) Xf.done.add(w);
     return ok;
+  }
+};
+const Ahead = {
+  raw: /* @__PURE__ */ new Map(),
+  L: [],
+  on: false,
+  // 先取回来放着，用的时候再拆，打斗的时候不会卡
+  pre(u) {
+    if (!Ahead.raw.has(u)) Ahead.raw.set(u, grab(u).catch(() => {
+      Ahead.raw.delete(u);
+      return null;
+    }));
+    return Ahead.raw.get(u);
+  },
+  take(u) {
+    const h = Ahead.raw.get(u);
+    if (!h) return grab(u);
+    Ahead.raw.delete(u);
+    return h.then((a) => a || grab(u));
+  },
+  run(L) {
+    Ahead.L = L;
+    if (Ahead.on) return;
+    Ahead.on = true;
+    (async () => {
+      while (Ahead.L.length) {
+        while (G.phase === "load") await new Promise((r) => setTimeout(r, 300));
+        const f = Ahead.L.shift();
+        try {
+          await f();
+        } catch (x) {
+        }
+      }
+      Ahead.on = false;
+    })();
+  },
+  // 按下徽章以后：第一关一定用得到的先来
+  start() {
+    if (window.APK) return;
+    Ahead.run([() => Snd.grp("sfx"), () => Snd.grp("vox"), ...Save.d.tale ? [] : [() => Pack.take(["t0"])], () => W.warm("dusk"), () => Pack.take(["a"]), () => Xf.one("toys"), () => Snd.grp("sup"), () => Xf.one("xs")]);
+  },
+  // 一关要用的。now 是马上就要玩：直接放好
+  level(L, now) {
+    const w = L.w, P = placeOf(L.mon, L.rg), f = SPEC[L.mon].file, X = ["toys", "xs", w === "zh" ? "xz" : "xe"].slice(0, w === "ma" ? 2 : 3), S = Snd.files(songOf(L));
+    return [...now ? [() => Xf.get(w), () => Mons.get(L.mon)] : [...X.filter((n) => !Xf.p[n]).map((n) => () => Ahead.pre(n + ".bin")), () => Mons.p[L.mon] || Ahead.pre(f)], () => Pack.take(Pack.of(w, L.it, L)), () => W.warm(P), () => Pic.need(w, L.it), () => Snd.grp("sfx"), () => Snd.grp("vox"), () => now ? Snd.need(songOf(L)) : Promise.all(S.filter((n) => !Snd.got[n]).map((n) => Ahead.pre("snd/".concat(n, ".mp3")))), () => Snd.grp("zoo"), () => Snd.grp("sup"), ...L.rev && BOOKS[w] ? [() => Pack.take(["bw", "b" + w + L.cp]), ...Book.places(w, L.cp).map((p) => () => W.warm(p)), () => Mons.p[BOOKS[w][L.cp].m] || Ahead.pre(SPEC[BOOKS[w][L.cp].m].file)] : []];
+  },
+  // 正在打第 i 关：取第 i+1 关的，再取每天都用得到的几样小东西
+  next(L) {
+    if (window.APK) return;
+    const n = L.i !== void 0 && !L.daily && L.i + 1 < NLV ? Tmr.swap(level(L.w, L.i + 1), 1) : null;
+    Ahead.run([() => Snd.need("boss"), () => Snd.grp("win"), ...n ? Ahead.level(n) : [], () => Pack.take(["ar"]), ...SUBS.some((w) => Pet.can(w)) ? [() => Pack.take(["ap"]), () => W.warm("farm")] : [], () => Pack.take(["as"])]);
   }
 };
