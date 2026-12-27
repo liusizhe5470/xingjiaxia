@@ -62,6 +62,7 @@ const Props = {
     Props.list.forEach((q) => q.dead = true);
     Props.list = [];
     W.torn = [];
+    W.river = null;
     W.plates.forEach((q) => q.dead = true);
   }
 };

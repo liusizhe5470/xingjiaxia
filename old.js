@@ -1,9 +1,33 @@
 "use strict";
+const Oops = {
+  L: [],
+  put(m) {
+    m = String(m && m.stack || m && m.message || m).replace(/https?:\/\/[^\s)]*\//g, "").replace(/\s+/g, " ").slice(0, 170);
+    const L = Oops.L;
+    if (L.length && L[L.length - 1].slice(-m.length) === m) return;
+    const d = /* @__PURE__ */ new Date(), z = (v) => ("0" + v).slice(-2);
+    L.push("".concat(d.getMonth() + 1, "-").concat(d.getDate(), " ").concat(z(d.getHours()), ":").concat(z(d.getMinutes()), " ").concat(m));
+    if (L.length > 6) L.shift();
+    try {
+      localStorage.setItem("xjx_oops", JSON.stringify(L));
+    } catch (x) {
+    }
+  }
+};
+try {
+  Oops.L = JSON.parse(localStorage.getItem("xjx_oops") || "[]") || [];
+} catch (x) {
+}
+window.addEventListener("error", (v) => {
+  const t = v.target;
+  Oops.put(t && t !== window && (t.src || t.href) ? "not loaded " + (t.src || t.href) : v.error || v.message);
+}, true);
+window.addEventListener("unhandledrejection", (v) => Oops.put(v.reason));
 const Fit = {
   mq: window.matchMedia("(orientation:portrait)"),
   // 单位 --u 和几处“不小于、不大于”的字号：旧浏览器自己算不了
   go() {
-    const w = window.innerWidth || document.documentElement.clientWidth || 1280, h = window.innerHeight || document.documentElement.clientHeight || 800, u = Fit.mq.matches ? Math.min(w * 0.0195, h * 0.0102) : Math.min(w * 0.01, h * 0.016), s = document.documentElement.style, px = (k, v) => s.setProperty(k, Math.round(v * 1e3) / 1e3 + "px");
+    const w = window.innerWidth || document.documentElement.clientWidth || 1280, h = window.innerHeight || document.documentElement.clientHeight || 800, u = Fit.mq.matches ? Math.min(w * 0.0163, h * 0.0102) : Math.min(w * 0.01, h * 0.016), s = document.documentElement.style, px = (k, v) => s.setProperty(k, Math.round(v * 1e3) / 1e3 + "px");
     px("--u", u);
     px("--t1", Math.max(15, 2.1 * u));
     px("--t2", Math.max(17, 2.6 * u));

@@ -5,6 +5,7 @@ const SPEC = {
   wala: {
     id: 0,
     file: "m1.bin",
+    dt: [1.7, 1.7, 1.7, 0.1],
     name: "大嘴怪·哇啦啦",
     short: "哇啦啦",
     theme: "dusk",
@@ -35,6 +36,14 @@ const SPEC = {
         if (m.cry < 0.02) return null;
         const s = m.cry, c = { bcry: [0, 1.35, -0.8], hcry: [0, 0.7, 0.55], tcry: [0, 0, -0.2] }[p.n];
         return M4.trs(S, c[0] * (1 - s), c[1] * (1 - s), c[2] * (1 - s), 0, 0, 0, s, s, s);
+      }
+      if (p.n === "bteeth") {
+        const k = smooth(0.1, 0.34, m.mouth);
+        return k < 0.02 ? null : M4.trs(S, 0, 2.08 * (1 - k), 0, 0, 0, 0, 1, k, 1);
+      }
+      if (p.n === "hteeth") {
+        const k = 1 - smooth(0, 0.4, m.mouth);
+        return M4.trs(S, 0, 0, 0.075 * k, 0, 0, 0, 1, 1, 1);
       }
       if (p.n === "stem" || p.n === "petal" || p.n === "fcent") return m.grow(S, 0, 0.82, 0.86);
     }
@@ -82,6 +91,7 @@ const SPEC = {
   hong: {
     id: 2,
     file: "m3.bin",
+    dt: [0.75, 0.75, 0.75, 0.6],
     name: "火山怪·轰隆隆",
     short: "轰隆隆",
     theme: "lava",
@@ -129,6 +139,7 @@ const SPEC = {
   bobo: {
     id: 3,
     file: "m4.bin",
+    dt: [1.5, 1.5, 1.5, 0.08],
     name: "章鱼怪·啵啵",
     short: "啵啵",
     theme: "night",
@@ -175,6 +186,7 @@ const SPEC = {
   }
 };
 const SPECS = ["wala", "dong", "hong", "bobo"];
+const SMOOTH = { brow: 1, nose: 1, mouth: 1, gum: 1, tong: 1 };
 class Monster extends Actor {
   constructor(key) {
     super("mon_" + key);
@@ -279,6 +291,7 @@ class Monster extends Actor {
       o.ib = this.sp.ib;
     }
     o.belly = this.key === "wala" ? this.glow : 0;
+    if ((p.mat === 7 || p.mat === 16) && !SMOOTH[p.n]) o.dt = this.sp.dt;
     o.emi = this.sp.emi ? this.sp.emi(this, p) : 1 + 0.5 * Math.sin(this.t * 3);
     if (p.n === "stem") o.tint = [0.25, 0.72, 0.35, 1];
     else if (p.n === "lid" || p.n === "lidlo" || p.n === "rim") {

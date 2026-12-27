@@ -1297,8 +1297,13 @@ G.plan = (L) => {
       const q = it.slice(0, 3), sc = (t) => w !== "zh" ? Math.random() : ((CH2T[t] || []).some((k) => TROUBLE[k].who.includes(L.mon)) ? 3 : WEAK[L.mon].includes(tagOf(w, t)) ? 2 : HARD[L.mon].includes(tagOf(w, t)) ? 0 : 1) + Math.random() * 1.2;
       return q.map((t) => [sc(t), t]).sort((a, b) => b[0] - a[0])[0][1];
     };
+    if (rv && w === "en") return [mk("pair", T(0), G3(0)), mk(talk, fit(G3(3)), G3(3)), { k: "read", w }, mk(pick(["whack", "fly"]), T(6), G3(6)), { k: "ear", w, it: A }, mk("zap", T(4), G3(3))];
     if (rv) return [mk("pair", T(0), G3(0)), mk(talk, fit(G3(3)), G3(3)), mk("whack", T(6), G3(6)), mk("fly", T(1), G3(0)), mk(talk, fit(G3(9)), G3(9)), mk("zap", T(4), G3(3))];
     const x = pick(["pair", "fly", "zap"]);
+    if (w === "en") {
+      const j = L.i % 5;
+      return [mk("paint", A[0]), mk("paint", A[1]), mk(talk, fit(A.slice(0, 2)), A), mk("paint", A[2]), j % 2 ? mk("whack", A[2], A) : mk(x, x === "fly" ? pick(A.slice(0, 2)) : A[2], A), j ? { k: "read", w } : { k: "ear", w, it: A }];
+    }
     return [mk("paint", A[0]), mk("paint", A[1]), mk(talk, fit(A.slice(0, 2)), A, { hint: ch === 0, few: 1 }), mk("paint", A[2]), mk("whack", A[2], A), mk(x, x === "fly" ? pick(A.slice(0, 2)) : A[2], A)];
   }
   return planMa(L);
@@ -1334,15 +1339,18 @@ G.play = async (L) => {
   G.L = L;
   G.sub = L.w;
   G.weak.clear();
+  Gear.taught.clear();
+  Gear.up = false;
+  Phon.used.clear();
   const r0 = G.run;
   L.pool = poolOf(L);
   Mic.probe();
   const pics = [...L.it, ...L.pool.own, ...L.pool.old], gang = foesOf(L).concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, L.it) : [];
   Pack.take(Pack.of(L.w, [...L.pool.own, ...L.pool.old]));
-  if (!Pack.all(vk) || !Mons.ok[key] || !Xf.ready(L.w) || !Pic.ready(L.w, pics) || !gang.every((k) => Mons.ok[k]) || PLACE[L.rg] && !W.has(PLACE[L.rg])) {
+  if (!Pack.all(vk) || !Mons.ok[key] || !Xf.ready(L.w) || !Pic.ready(L.w, pics) || !gang.every((k) => Mons.ok[k]) || !W.has(placeOf(key, L.rg))) {
     $("busy").hidden = false;
     $("busy").textContent = "怪兽正在赶来…";
-    const ok = (await Promise.all([Mons.get(key), Xf.get(L.w), Pic.need(L.w, pics), Pack.take(vk).then(() => true), ...gang.map(Mons.get), ...PLACE[L.rg] ? [W.need(PLACE[L.rg])] : []])).every(Boolean);
+    const ok = (await Promise.all([Mons.get(key), Xf.get(L.w), Pic.need(L.w, pics), Pack.take(vk).then(() => true), ...gang.map(Mons.get), W.need(placeOf(key, L.rg))])).every(Boolean);
     if (G.run !== r0) return;
     if (!ok) {
       $("busy").textContent = "网络不太好，没有加载出来。";
@@ -1427,6 +1435,7 @@ G.play = async (L) => {
   await G.finale(L);
   await G.befriend();
   Save.win(m.sp.id);
+  L.sure = Gear.won(L.w, L.i, miss + G.weak.size);
   G.reward(L, miss);
 };
 G.finale = async (L) => {
@@ -1495,10 +1504,8 @@ const Mons = {
   get(k) {
     return Mons.p[k] || (Mons.p[k] = (async () => {
       try {
-        const s = SPEC[k], sky = THEMES[s.theme].sky;
-        const [b, i] = await Promise.all([grab(s.file), W.skies[sky] ? null : grab(sky)]);
+        const s = SPEC[k], b = await grab(s.file);
         E.loadModels(await E.unpack(b), "mon_" + k);
-        if (i && !W.skies[sky]) W.addSky(sky, await createImageBitmap(new Blob([i], { type: "image/webp" })));
         Mons.ok[k] = new Monster(k);
         return true;
       } catch (x) {
@@ -1509,10 +1516,10 @@ const Mons = {
     })());
   }
 };
-const PLACE = [null, "farm", "sea"];
+const PLACE = [null, "farm", "sea"], placeOf = (k, rg) => PLACE[rg] || SPEC[k].theme;
 G.use = (k, rg) => {
   G.mon = Mons.ok[k];
-  W.theme(PLACE[rg] || G.mon.sp.theme);
+  W.theme(placeOf(k, rg));
 };
 G.clean = (kv) => {
   Sup.clean();
@@ -1639,6 +1646,12 @@ G.start = async () => {
   Mic.probe();
   if (G.seen) return G.isles();
   G.seen = 1;
+  if (!W.has("dusk")) {
+    $("busy").textContent = "准备中…";
+    $("busy").hidden = false;
+    await W.need("dusk");
+    $("busy").hidden = true;
+  }
   UI.skip(true);
   await G.transform();
   UI.skip(false);
@@ -1993,6 +2006,9 @@ const Par = {
     Par.seg("s-quiet", [[true, "开"], [false, "关"]], () => S.quiet, (v) => {
       S.quiet = v;
       Snd.apply({ quiet: v });
+    });
+    Par.seg("s-gear", [[true, "跟着孩子走"], [false, "固定标准"]], () => d.set.gear !== false, (v) => {
+      d.set.gear = v;
     });
     Par.seg("s-all", [[false, "过一关开一关"], [true, "全部打开"]], () => S.all, (v) => {
       S.all = v;

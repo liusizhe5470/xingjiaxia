@@ -236,8 +236,10 @@ const Beat = {
   /* 汉字魔法：选对的字，字就变成真的 */
   async spell(o) {
     const h = G.hero, ch = o.t, K = (CH2T[ch] || []).filter((k) => TROUBLE[k].who.includes(G.mon.key) && (k !== "fire" || !THEMES[W.th].land)), kind2 = K.length ? pick(K) : "need", T = TROUBLE[kind2], s = G.tr = { k: kind2, ch };
-    let miss = 0, aid = !!o.hint, ev = -1;
-    const others = shuffle(o.it.filter((c) => c !== ch && !(T.ok || []).includes(c))).slice(0, o.few ? 1 : 2), cards = shuffle([ch, ...others]).map((c) => runeEl(c, o.hint));
+    await Gear.cheer();
+    await Gear.teach("zh", ch);
+    let miss = 0, aid = false, ev = -1;
+    const gi = Gear.item("zh", ch), others = Gear.sort("zh", ch, [...new Set(gi > 0 ? [...o.it, ...learned("zh")] : o.it)].filter((c) => c !== ch && !(T.ok || []).includes(c))).slice(0, Gear.many("zh", ch, o.few ? 2 : 3, 2, 4) - 1), cards = shuffle([ch, ...others]).map(runeEl);
     await T.start(s);
     if (kind2 !== "big") Cam.to(BAT, 0.7);
     settleHero(kind2);
@@ -247,11 +249,10 @@ const Beat = {
     ask();
     for (; ; ) {
       const c = await Tray.choose(cards, (n) => {
-        if (n > 1 || miss) Hand.at(right);
-        aid = true;
-        cards.forEach((b) => {
-          b._p.hidden = false;
-        });
+        if (n > 1 || miss) {
+          Hand.at(right);
+          aid = true;
+        }
         if (n < 4) ask();
       });
       if (ev < 0) ev = aid ? 0 : 1;
@@ -273,9 +274,6 @@ const Beat = {
       await say(r);
       cards.splice(cards.indexOf(c), 1);
       c.remove();
-      cards.forEach((b) => {
-        b._p.hidden = false;
-      });
       if (kind2 !== "big") Cam.to(BAT, 0.5);
       Tray.on();
       if (cards.length === 1 || miss > 1) Hand.at(right);
@@ -287,10 +285,15 @@ const Beat = {
   },
   /* 字母召唤：拼出单词，伙伴就跳出来 */
   async spellWord(w, L = 1, line = "p_") {
-    const C = [...w];
+    await Gear.cheer();
+    {
+      const g = Gear.item("en", w), m = Learn.mem[w];
+      L = clamp(L + (g > 0 && m && m.n > 1 ? 1 : g < 0 ? -1 : 0), 1, 3);
+    }
+    const Q = GR[w] || [...w].map((l) => ({ l, s: "-" })), C = Q.map((q) => q.l);
     let miss = 0, left = C.length, landed = 0;
     const plq = el("div", "plq"), sl = C.map((c, i) => {
-      const d = el("span", "sl"), g = el("i", "", c);
+      const d = el("span", "sl" + (c.length > 1 ? " w2" : "")), g = el("i", "", c);
       if (L === 3 && i) g.style.visibility = "hidden";
       d.append(g);
       return d;
@@ -301,12 +304,12 @@ const Beat = {
     Snd.play("card", 0.35, 1.6);
     const ask = () => say(line + w);
     ask();
-    const ex = L === 1 ? [] : shuffle([..."abcdefghikmnoprstuvwxyz"].filter((c) => !C.includes(c))).slice(0, 2), bag = shuffle([...C, ...ex]), N = bag.length;
+    const ex = L === 1 ? [] : [...new Set(shuffle(Q.filter((q) => q.s !== "-")).flatMap((q) => Phon.letters(q.l, q.s, 1)))].filter((c) => !C.some((x) => x === c || Phon.alike(x, c))).slice(0, 2), bag = shuffle([...C, ...ex]), N = bag.length;
     await new Promise((done) => {
       const free = (c) => C.findIndex((v, i) => !sl[i]._on && v === c), next = () => C.findIndex((v, i) => !sl[i]._on);
       const F = bag.map((c, i) => {
         const b = el("button", "bub");
-        b.append(el("b", "", c));
+        b.append(el("b", c.length > 1 ? "dd" : "", c));
         const f = Fl.add(b, { x: 0.5 + (i - (N - 1) / 2) * Math.min(0.135, 0.66 / N), y: 0.33 + (i % 2 ? 0.085 : -0.03), s: 0, c, by: 0.018 });
         G.wait(0.15 + i * 0.1).then(() => {
           Snd.play("pop", 0.5, note(i));
@@ -361,8 +364,16 @@ const Beat = {
         Snd.play("tick", 1, note((C.length - left - 1) * 2));
         Fl.to(f, () => ctr(sl[i]), 0.28, 0.85, 0.05).then(() => {
           f.dead = 1;
+          sl[i].firstChild.style.visibility = "";
           sl[i].classList.add("on");
-          Snd.play("bounce", 0.5, 1.5);
+          if (Q[i].s === "-") {
+            sl[i].classList.add("shh");
+            Snd.play("bounce", 0.5, 1.5);
+          } else {
+            Snd.play("bounce", 0.25, 1.5);
+            Phon.snd(Q[i].s);
+            sl[i].classList.add("say");
+          }
           if (++landed === C.length) {
             off();
             Hand.off();
@@ -382,16 +393,13 @@ const Beat = {
       };
     });
     Learn.mark("en", w, w, miss > 1 ? 2 : miss, 0);
-    say(line === "p_" ? named("en", w) : "w_" + w);
+    await G.wait(0.42);
+    sl.forEach((d) => d.classList.remove("say"));
+    if (GR[w]) await Phon.sweep(w, sl);
+    say("c_" + w);
     Snd.play("ok", 0.6);
-    await G.wait(0.15);
-    for (const d of sl) {
-      d.classList.add("hop");
-      Snd.play("tick", 0.7, note(sl.indexOf(d) * 2));
-      await G.wait(0.34);
-    }
     plq.classList.add("done");
-    await G.wait(0.45);
+    await G.wait(0.6);
     Tray.off();
     return miss;
   },
@@ -1083,7 +1091,9 @@ const Beat = {
   },
   /* 拦截：怪兽乱扔东西，把目标打回去 */
   async zap(o) {
-    const m = G.mon, h = G.hero, sub = o.w, L = 1, Q = o.t, T = sub === "ma" ? ansId(Q) : Q, O = sub === "ma" ? rivals(Q) : o.it.filter((x) => x !== o.t), id = sub === "zh" ? "h" + T : sub === "en" ? "h_" + T : "y" + Q;
+    await Gear.cheer();
+    await Gear.teach(o.w, o.w === "ma" ? String(o.t) : o.t);
+    const m = G.mon, h = G.hero, sub = o.w, L = 1, Q = o.t, T = sub === "ma" ? ansId(Q) : Q, sp = Gear.speed(sub, Q), sl = Gear.slow(sub, Q), O = sub === "ma" ? rivals(Q) : Gear.sort(sub, Q, o.it.filter((x) => x !== o.t)), id = sub === "zh" ? "h" + T : sub === "en" ? "h_" + T : "y" + Q;
     const NEED = o.need || 5;
     let got = 0, miss = 0, idle = 0, rep = 0, over = false, aid = false;
     const gl = el("div", "goal");
@@ -1117,7 +1127,7 @@ const Beat = {
         b.append(face(sub, v));
         const p = mouthPt(), x0 = p[0] / E.w, y0 = p[1] / E.h, y1 = [0.3, 0.46, 0.2, 0.38][i % 4];
         const f = Fl.add(b, { x: x0, y: y0, s: 0.2, v, q: 0, by: 0.01 });
-        const D = L === 1 ? 5.4 : 4.6;
+        const D = (L === 1 ? 5.4 : 4.6) / sp;
         m.play(MA.nudge);
         m.mt = 1;
         Snd.play("blub", 0.5, rand(1, 1.4));
@@ -1186,10 +1196,10 @@ const Beat = {
         tm -= dt;
         idle += dt;
         if (tm <= 0) {
-          tm = L === 1 ? 1.45 : 1.15;
+          tm = (L === 1 ? 1.45 : 1.15) / sp;
           shoot();
         }
-        if (idle > (sub === "ma" ? 9 : 6) && !Hand.fn) {
+        if (idle > (sub === "ma" ? 9 : 6) * sl && !Hand.fn) {
           const f = Fl.L.find((q) => q.v === T && !q.used && q.q > 0.12 && q.q < 0.7);
           if (f) aid = true;
           if (f) Hand.at(() => f.used || f.dead ? (Hand.off(), null) : [f.x * E.w, f.y * E.h]);
@@ -1330,14 +1340,13 @@ const Beat = {
   }
 };
 const CH2T = { 水: ["fire", "lava"], 雨: ["fire", "lava"], 火: ["ice"], 日: ["ice", "dark"], 大: ["big", "rock"], 小: ["big"], 山: ["rock", "rush"], 月: ["dark", "mad"], 风: ["imps"], 人: ["imps"], 木: ["rush"], 石: ["rush"] };
+const WHUE = { 红: "#e8222a", red: "#e8222a", 黄: "#ffbe10", yellow: "#ffbe10", 蓝: "#1c68ee", blue: "#1c68ee", 绿: "#2cac3e", green: "#2cac3e", 黑: "#2b2b38", black: "#2b2b38" }, inkCol = (w, id) => WHUE[id] || tagCol(w, id);
 const tagCol = (w, id) => (TAG[tagOf(w, id)] || ["", "#4fb8ff"])[1], dark = (c) => cmix(c, 0.62, "#1c1050");
-const runeEl = (c, hint) => {
+const runeEl = (c) => {
   const b = el("button", "rune"), k = tagCol("zh", c);
   shades(b, "--c", k);
   b.style.setProperty("--d", dark(k));
-  b._p = picEl(ZH[c][0], "rp");
-  b._p.hidden = !hint;
-  b.append(el("b", "", c), b._p);
+  b.append(el("b", "", c));
   b._v = c;
   return b;
 };

@@ -81,8 +81,9 @@ const Dash = {
     Dash.tab = tab;
     $("grow").hidden = tab !== "grow";
     $("sets").hidden = tab !== "set";
-    Dash.seg("ptab", [["grow", "成长记录"], ["set", "设置"]], () => tab, Dash.show);
-    tab === "grow" ? Dash.fill() : Par.fill();
+    $("say").hidden = tab !== "say";
+    Dash.seg("ptab", [["grow", "成长记录"], ["set", "设置"], ["say", "意见反馈"]], () => tab, Dash.show);
+    tab === "grow" ? Dash.fill() : tab === "set" ? Par.fill() : Say.open();
     $("par").scrollTop = 0;
   },
   fill() {
@@ -90,6 +91,8 @@ const Dash = {
     Dash.top(C);
     Dash.tiles(C);
     Dash.curve();
+    Dash.gear(C);
+    Dash.phon();
     Dash.lists(C);
     Dash.time(C);
     Dash.check(C);
@@ -305,6 +308,18 @@ const Dash = {
     const F = SUBS.flatMap((w) => C.S[w].fresh.map((t) => [w, t])), B = SUBS.flatMap((w) => C.S[w].weak.slice(0, 6).map((t) => [w, t]));
     Dash.chips("gnew", F, C.play.length ? "这 7 天还没有。" : "还没有。");
     Dash.chips("gwk", B, C.play.length ? "没有，都挺稳的。" : "还没有。");
+  },
+  // 听音能找对几个字母，自己读出了哪些没教过的词
+  phon() {
+    const P = Save.d.ph, a = Object.keys(P.s), ok = a.filter((k) => P.s[k][1] > 0 && P.s[k][1] * 2 >= P.s[k][0]), r = Object.keys(P.r).filter((k) => P.r[k][1] > 0);
+    $("gphs").textContent = !a.length && !Object.keys(P.r).length ? "英语岛每一关都会练：听一个音，找出是哪个字母；再把字母的音连起来，自己读一个没教过的词。练过以后，这里看得到结果。" : "听音找字母：练过 ".concat(a.length, " 个，").concat(ok.length, " 个找得准。没教过、自己读出来的词：").concat(r.length, " 个").concat(r.length ? "。" : "，再练练就有了。");
+    addAll($("gphw"), ...r.map((w) => el("span", "lt", w)));
+  },
+  // 三座岛现在各是第几档
+  gear() {
+    const on = Gear.on();
+    $("ggs").textContent = on ? "连着答对就难一点，连着错两题马上降下来，三座岛各算各的。难一点，是选项多了、更容易混、提示少了；简单一点，是先教一遍再考，选项也少。" : "现在是固定标准，不跟着孩子变。想改，到“设置”里改。";
+    addAll($("ggr"), ...on ? SUBS.map(Gear.row_) : []);
   },
   time(C) {
     const N = 14, D = Array.from({ length: N }, (_, i) => C.today - N + 1 + i), v = D.map((d) => C.log[d] ? C.log[d].t / 60 : 0), on = v.filter((x) => x > 0).length, box = $("gmin"), W = Math.max(260, box.clientWidth), h = 150, m = { l: 34, r: 6, t: 20, b: 26 }, top0 = Math.max(10, ...v), step = [5, 10, 20, 30, 60].find((s) => top0 / s <= 3.2) || 120, top = Math.ceil(top0 / step) * step, bw = (W - m.l - m.r) / N, Y = (x) => h - m.b - x / top * (h - m.t - m.b);

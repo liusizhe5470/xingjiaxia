@@ -153,7 +153,7 @@ Object.assign(Beat, {
       await q.next();
       q.hold = false;
       const n = q.T.slice(1);
-      const F = q.opts(3).map((v, i) => {
+      const F = q.opts(3, 2, 4).map((v, i) => {
         const e2 = el("button", "opt"), c = v === q.T ? col[n] = pick(SPAL) : pick(SPAL);
         e2.append(shapeSvg(v.slice(1), c));
         e2._v = v;
@@ -501,19 +501,21 @@ const planNew = (L) => {
     return [mk(M2[0], G3(three(S))), one(S[0]), one(S[1]), mk(M2[1], G3(three(S))), one(S[2]), mk(M2[2], G3(three(S)))];
   }
   const teach = (t, j) => w === "zh" ? { k: L.cp >= 5 && j % 2 && !NOPIC.has(t) ? "puzzle" : "paint", w, t, it: A } : j === 1 ? { k: "call", w, t, it: A, lv: 1 } : { k: L.cp >= 5 && j ? "puzzle" : "paint", w, t, it: A }, talk = (t) => w === "zh" ? { k: "spell", w, t, it: [t, ...A.filter((x) => x !== t).slice(0, 2)], ch: L.ch } : { k: "call", w, t, it: A, lv: 2 };
+  const EAR = { k: "ear", w, it: A }, RD = { k: "read", w };
   if (tp === "new") {
     const M2 = mixer(L, 2);
-    return [teach(A[0], 0), teach(A[1], 1), mk(M2[0], A), teach(A[2], 2), mk(M2[1], A), talk(S[0])];
+    return [teach(A[0], 0), teach(A[1], 1), mk(M2[0], A), teach(A[2], 2), w === "en" ? L.i % 5 ? RD : EAR : mk(M2[1], A), talk(S[0])];
   }
   const words = (x) => ({ k: "sent", w, toks: [...x], line: "V" + x, full: "W" + x, ex: shuffle(A.filter((c) => ![...x].includes(c))).slice(0, 1) }), line = (j) => ({ k: "sent", w, toks: sents[j], line: "T".concat(w).concat(L.cp, "_").concat(j), full: "S".concat(w).concat(L.cp, "_").concat(j) });
   if (tp === "mix") {
     const M2 = mixer(L, 3), Q = w === "zh" ? shuffle(WORDS[L.cp]).slice(0, 2).map(words) : [talk(S[0]), talk(S[1])];
-    return [mk(M2[0], three()), Q[0], mk(M2[1], three()), Q[1], talk(S[2]), mk(M2[2], three())];
+    return [mk(M2[0], three()), Q[0], mk(M2[1], three()), w === "en" ? RD : Q[1], talk(S[2]), mk(M2[2], three())];
   }
   if (tp === "sent") {
     const M2 = mixer(L, 3);
     return [line(0), mk(M2[0], three()), line(1), mk(M2[1], three()), line(2), mk(M2[2], three())];
   }
   const M = mixer(L, 4);
+  if (w === "en") return [mk(M[0], three()), RD, mk(M[1], three()), talk(S[0]), mk(M[2], three()), RD];
   return [mk(M[0], three()), talk(S[0]), mk(M[1], three()), mk(M[2], three()), talk(S[1]), mk(M[3], three())];
 };

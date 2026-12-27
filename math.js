@@ -158,13 +158,13 @@ const rivals = (t) => {
   return [...S].slice(0, 3);
 };
 const optTiles = (t) => {
-  const me = ansId(t), L = [me, ...rivals(t).slice(0, 2)];
+  const me = ansId(t), g = Gear.item("ma", t), R = rivals(t), L = [me, ...(g < 0 && isN(t) ? shuffle([4, 5, -4, -3, 6].map((d) => val(t) + d).filter((v) => v > 0).map(String)) : R).slice(0, Gear.many("ma", t, 3, 2, 4) - 1)];
   isN(t) ? L.sort((a, b) => a - b) : L.sort(() => Math.random() - 0.5);
   return L.map((v, i) => {
     const b = el("button", "num" + (isN(t) ? v.length > 2 ? " d3" : v.length > 1 ? " dd" : "" : " pc_"));
     b._v = v;
-    shades(b, "--c", ["#7a5cf0", "#2aa5ff", "#17bfa6"][i]);
-    b.style.setProperty("--d", ["#4e35b8", "#1569c4", "#0b8172"][i]);
+    shades(b, "--c", ["#7a5cf0", "#2aa5ff", "#17bfa6", "#ff8a3d"][i]);
+    b.style.setProperty("--d", ["#4e35b8", "#1569c4", "#0b8172", "#b84a10"][i]);
     b.append(aEl(v));
     return b;
   });
@@ -257,11 +257,13 @@ const qEq = (t) => {
 const quiz = async (t, o = {}) => {
   var _a;
   t = String(t);
+  await Gear.cheer();
+  await Gear.teach("ma", t);
   const n = val(t), k = kind(t), T = optTiles(t), right = T.find((x) => x._v === ansId(t)), bx = el("div", "chg eq qz" + (k === "pat" ? " pat" : "")), eq = qEq(t), pc = el("div", "qp"), open = () => bx.classList.add("show");
   pc.append(numPic(t));
   if (k !== "num") bx.append(eq);
   if (k !== "pat" && isN(t)) bx.append(pc);
-  if (["num", "ten", "gap", "mul"].includes(k)) open();
+  if (["num", "ten", "gap", "mul"].includes(k) || Gear.item("ma", t) < 0) open();
   const f = Fl.add(bx, { x: 0.5, y: (_a = o.y) != null ? _a : 0.33, s: 0, bx: 0, by: 4e-3 });
   G.tween(0.35, (z) => {
     f.s = z;
@@ -276,7 +278,7 @@ const quiz = async (t, o = {}) => {
       open();
       if (q > 1) Hand.at(right);
       ask();
-    }, 10);
+    }, 10 * Gear.slow("ma", t));
     Voice.stop();
     if (c === right) {
       c.classList.add("win");

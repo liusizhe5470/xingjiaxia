@@ -123,7 +123,7 @@ G.map = (w, ch, kv) => {
   }
   box.append(S);
   P.forEach(([x, y], j) => {
-    const i = ch * 5 + j, L = i === now ? Tmr.swap(level(w, i), 1) : level(w, i), lk = i >= o, b = el("button", "nd" + (lk ? " lk" : "") + (i === now && !lk ? " nw" : "") + (L.rev ? " bs" : ""));
+    const i = ch * 5 + j, L = i === now ? Tmr.swap(level(w, i), 1) : level(w, i), bo = i === Gear.boss(w), lk = i >= o && !bo, b = el("button", "nd" + (lk ? " lk" : "") + (i === now && !lk ? " nw" : "") + (L.rev ? " bs" : "") + (bo ? " nw early" : ""));
     b.style.left = x + "%";
     b.style.top = y + "%";
     b.style.setProperty("--j", j * 0.07 + "s");
@@ -189,10 +189,8 @@ G.map = (w, ch, kv) => {
   Snd.need(songOf(nx));
   Xf.get(w).then(() => Mons.get(nx.mon));
   Pack.take(Pack.of(w, chIt(w, ch)));
-  if (PLACE[rg]) {
-    Pic.need(w, chIt(w, ch));
-    W.need(PLACE[rg]);
-  }
+  if (PLACE[rg]) Pic.need(w, chIt(w, ch));
+  W.warm(placeOf(nx.mon, rg));
 };
 const flyIn = async (b, r) => {
   const a = b.getBoundingClientRect(), g = $("lbag"), z = g.getBoundingClientRect();
@@ -257,7 +255,7 @@ G.loot = async (L) => {
     await pause(0.5);
   } else {
     const C = av.map((t, i) => {
-      const b2 = weaponEl(w, t, { hint: w !== "ma" });
+      const b2 = weaponEl(w, t, { pic: w !== "ma" });
       b2.style.animationDelay = i * 0.1 + "s";
       if (w === "ma" && !twoL(t) && isN(t) && kind(t) !== "buy") b2.append(numPic(t, "tiny"));
       return b2;
@@ -314,7 +312,7 @@ G.reward = async (L, miss) => {
   }
   const p = $("chips");
   p.innerHTML = "";
-  const seen = [...new Set((!L.rev ? L.it : w === "ma" ? G.log.flatMap((l) => l.q || []) : G.log.map((l) => l.t)).map(String))].slice(0, 12);
+  const seen = [...new Set((!L.rev ? L.it : w === "ma" ? G.log.flatMap((l) => l.q || []) : G.log.map((l) => l.t)).map(String))].filter((t) => w !== "en" || EN[t] || READS.includes(t) || / /.test(t)).slice(0, 12);
   for (const t of seen) p.append(el("span", (w === "zh" ? "z" : "") + (t === String(got) ? " new" : ""), showT(t)));
   $("ccnt").textContent = got ? "新武器：".concat(showT(got)) : n > 1 ? "第 ".concat(n, " 次和").concat(s.short, "做朋友") : "认识了新朋友".concat(s.short);
   const last = !L.daily && L.i >= NLV - 1;
@@ -344,6 +342,23 @@ G.reward = async (L, miss) => {
     };
   }
   $("agb").textContent = L.daily ? "再复习一次" : "下一关";
+  {
+    const bb = $("cboss"), k = L.sure ? Gear.boss(w) : -1;
+    bb.hidden = k < 0;
+    if (k >= 0) {
+      bb.querySelector("img").src = "mon".concat(SPEC[level(w, k).mon].id + 1, ".webp");
+      bb.onclick = () => {
+        if (G.phase !== "card") return;
+        G.phase = "go";
+        Snd.play("ok", 0.8);
+        G.play(level(w, k));
+      };
+      const r = G.run;
+      pause(1.6).then(() => {
+        if (G.run === r && G.phase === "card") say("gr_boss", { show: false });
+      });
+    }
+  }
   $("again").onclick = () => {
     if (G.phase !== "card") return;
     G.phase = "go";

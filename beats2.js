@@ -1,6 +1,7 @@
 "use strict";
 const named = (w, t) => {
-  const o = "o" + (w === "en" ? "_" : "") + t, p = w === "en" ? "w_" + t : nm(w, t);
+  if (w === "en") return Voice.engine() === "pack" ? ["sl_" + t, "c_" + t] : "c_" + t;
+  const o = "o" + t, p = nm(w, t);
   return LINES[o] && !Clips.has.has(p) ? o : p;
 };
 const nm = (w, t) => w === "zh" ? "c" + t : w === "en" ? "c_" + t : kind(t) === "num" ? "n" + t : "x" + t, ln = (p, w, t) => p + (w === "en" ? "_" : "") + t;
@@ -85,7 +86,7 @@ Object.assign(Beat, {
       c.font = "900 ".concat(fs * s, "px ").concat(fam);
       c.lineJoin = "round";
       return [tx * s, ty * s];
-    }, col = w === "zh" ? tagCol("zh", t) : w === "en" ? tagCol("en", t) : "#2a8bff";
+    }, col = w === "zh" ? inkCol("zh", t) : w === "en" ? inkCol("en", t) : "#2a8bff";
     {
       const c = ink.getContext("2d");
       put(c);
@@ -153,8 +154,21 @@ Object.assign(Beat, {
     const ask = () => say(o.line || ln("d", w, t));
     ask();
     let cov = 0, step = 0, idle = 0, rep = 0, over = false;
+    const PQ = w === "en" && !o.quick && GR[t] ? (() => {
+      let k2 = 0;
+      return GR[t].map((q) => {
+        const a = tx + g.measureText(t.slice(0, k2)).width * 1;
+        k2 += q.l.length;
+        return { q, a, b: tx + g.measureText(t.slice(0, k2)).width, n: 0, m: 0 };
+      });
+    })() : null, WQ = [];
+    if (PQ) for (const p of S) {
+      const z = PQ.find((q) => p[0] < q.b) || PQ[PQ.length - 1];
+      p[3] = z;
+      z.n++;
+    }
     await new Promise((done) => {
-      let down = false, last = null, dirty = false;
+      let down = false, last = null, dirty = false, gapT = 0;
       const pos = (v) => {
         const r = cv.getBoundingClientRect();
         return [(v.clientX - r.left) / r.width * W_, (v.clientY - r.top) / r.height * H_];
@@ -171,6 +185,10 @@ Object.assign(Beat, {
           if (x * x + y * y < R * R) {
             p[2] = 1;
             cov++;
+            if (p[3] && ++p[3].m > p[3].n * 0.55 && !p[3].ok) {
+              p[3].ok = 1;
+              if (p[3].q.s !== "-") WQ.push(p[3].q.s);
+            }
           }
         }
         const c = cov / S.length, s = Math.floor(c * 10);
@@ -232,6 +250,11 @@ Object.assign(Beat, {
         if (over) {
           off();
           return;
+        }
+        gapT -= dt;
+        if (WQ.length && gapT <= 0 && !Voice.on) {
+          Phon.snd(WQ.shift());
+          gapT = 0.42;
         }
         idle += dt;
         if (idle > 2.6 && !Hand.fn) {
@@ -326,6 +349,9 @@ Object.assign(Beat, {
         if (bag[0] === prev) bag.push(bag.shift());
       }
       T = prev = bag.shift();
+      await Gear.cheer();
+      await Gear.teach(w, T);
+      const sl = Gear.slow(w, T);
       ask();
       await heard(1.5);
       pic.innerHTML = "";
@@ -357,7 +383,7 @@ Object.assign(Beat, {
       await new Promise((ok) => {
         off = G.on((dt) => {
           idle += dt;
-          if (idle > (bad ? 2.5 : w === "ma" ? 10 : 7) && !Hand.fn) {
+          if (idle > (bad ? 2.5 : (w === "ma" ? 10 : 7) * sl) && !Hand.fn) {
             if (!bad) aid = true;
             const f = F.find((x) => x.b._v === T);
             Hand.at(() => [f.x * E.w, f.y * E.h]);
@@ -408,6 +434,7 @@ Object.assign(Beat, {
         q.jv = -9;
         Learn.mark(w, T, w === "ma" ? showT(T) : T, bad, aid ? 0 : 1);
         pic.innerHTML = "";
+        gl._t = null;
         await G.wait(0.45);
         I.forEach((z, j) => {
           const u = z.up;
@@ -443,10 +470,11 @@ Object.assign(Beat, {
   },
   /* 飞起来：手指带着英雄飞，按顺序接住字母或数字 */
   async fly(o) {
-    const w = o.w, t = String(o.t), m = G.mon, h = G.hero, op = splitOp(t), SEQ = o.seq ? o.seq.map(String) : w === "en" ? [...t] : Array(5).fill(t), same = w === "zh", bad = w === "en" ? shuffle([..."abcdefghikmnoprstuvwxyz"].filter((c) => !t.includes(c))).slice(0, 3) : same ? o.it.filter((x) => x !== t).map(String) : null;
+    const w = o.w, t = String(o.t), m = G.mon, h = G.hero, op = splitOp(t), PH = w === "en" && !o.seq ? GR[t] : null, SEQ = o.seq ? o.seq.map(String) : PH ? PH.map((q2) => q2.l) : w === "en" ? [...t] : Array(5).fill(t), same = w === "zh", bad = w === "en" ? shuffle([..."abcdefghikmnoprstuvwxyz"].filter((c) => !t.includes(c))).slice(0, 3) : same ? o.it.filter((x) => x !== t).map(String) : null;
     let got = 0, miss = 0, over = false;
     const plq = el("div", "plq fl" + (SEQ.length > 6 ? " sm" : "")), sl = SEQ.map((c) => {
       const d = el("span", "sl" + (w === "zh" ? " z" : ""));
+      if (PH && c.length > 1) d.classList.add("w2");
       const g = el("i", c.length > 1 && w === "ma" ? "dd" : "", c);
       if (o.seq && c !== SEQ[0]) g.style.visibility = "hidden";
       d.append(g);
@@ -460,7 +488,7 @@ Object.assign(Beat, {
     Cam.to(Object.assign({}, BAT, { shift: 0.17 }), 0.6);
     Tray.set(plq);
     m.say("laugh", 0.7);
-    const ask = () => say(w === "ma" ? LINES["F" + t] ? "F" + t : SEQ.map((v) => "n" + v) : ln("j", w, t));
+    const ask = () => say(w === "ma" ? LINES["F" + t] ? "F" + t : SEQ.map((v) => "n" + v) : w === "en" ? "p_" + t : ln("j", w, t));
     say("fly", { min: 0.8 }).then(() => {
       if (!over) ask();
     });
@@ -561,8 +589,9 @@ Object.assign(Beat, {
             const i = got++;
             sl[i].classList.remove("nx");
             if (sl[got]) sl[got].classList.add("nx");
-            Snd.play("pop", 1, 1.1);
-            Snd.play("tick", 1, note(Math.min(11, i * (SEQ.length > 6 ? 1 : 2))));
+            Snd.play("pop", PH ? 0.6 : 1, 1.1);
+            if (PH) Phon.snd(PH[i].s);
+            else Snd.play("tick", 1, note(Math.min(11, i * (SEQ.length > 6 ? 1 : 2))));
             bare(i);
             FX.stars(z, 7, { s: 0.8 });
             h.bump(-1.5);
@@ -749,7 +778,7 @@ const Charge = {
     return !m || m.n < 2 || Math.random() < (LV.of(m) === 3 ? 0.5 : 0.25) ? Beat.spellWord(t, L.ch > 1 ? 2 : 1, "q_") : Charge.find("en", t, L);
   },
   async find(w, t, L) {
-    const alt = [.../* @__PURE__ */ new Set([...L.it, ...L.pool.own, ...L.pool.old])].filter((c) => c !== t), O = shuffle(alt).sort((a, b) => w === "en" ? (b[0] === t[0]) - (a[0] === t[0]) : 0).slice(0, 2), cards = shuffle([t, ...O]).map((c) => w === "zh" ? runeEl(c, false) : wordEl(c)), right = cards.find((b) => b._v === t), chg = el("div", "chg"), line = (w === "en" ? "q_" : "q") + t;
+    const alt = [.../* @__PURE__ */ new Set([...L.it, ...L.pool.own, ...L.pool.old])].filter((c) => c !== t), gi = (await Gear.cheer(), await Gear.teach(w, t), Gear.item(w, t)), O = (gi ? Gear.sort(w, t, alt) : shuffle(alt).sort((a, b) => w === "en" ? (b[0] === t[0]) - (a[0] === t[0]) : 0)).slice(0, Gear.many(w, t, 3, 2, 4) - 1), cards = shuffle([t, ...O]).map((c) => w === "zh" ? runeEl(c) : wordEl(c)), right = cards.find((b) => b._v === t), chg = el("div", "chg"), line = (w === "en" ? "q_" : "q") + t;
     chg.append(picEl(picOf(w, t)));
     const f = Fl.add(chg, { x: 0.5, y: 0.36, s: 0, bx: 0, by: 6e-3 });
     G.tween(0.35, (k) => {
@@ -766,11 +795,11 @@ const Charge = {
           if (!miss) aid = true;
         }
         ask();
-      }, 6);
+      }, 6 * Gear.slow(w, t));
       if (c === right) {
         c.classList.add("win");
         Snd.play("ok", 0.8);
-        if (w === "en") say("w_" + t);
+        if (w === "en") say(named("en", t));
         break;
       }
       miss++;
@@ -847,12 +876,7 @@ const weaponEl = (w, t, o = {}) => {
   } else if (s.length > 2 && w === "ma") e.classList.add(s.length > 3 ? "l4" : "l3");
   else if (s.length > 3) e.classList.add("l4");
   b.append(e);
-  if (w === "ma" && o.hint && kind(t) !== "num") b.append(numPic(t, "tiny"));
-  if (w !== "ma") {
-    b._p = picEl(picOf(w, t), "wp");
-    b._p.hidden = !o.hint;
-    b.append(b._p);
-  }
+  if (o.pic) b.append(picEl(picOf(w, t), "wp"));
   if (o.own) {
     const st = el("span", "mine");
     st.append(starSvg());
@@ -1034,7 +1058,7 @@ Beat.boss = async (o) => {
   h.stop();
   if (foes.length > 1) await Foe.away();
   for (; ; ) {
-    const T0 = L.ch ? foes.length + 2 + extra : 0;
+    const T0 = L.ch ? foes.length + 2 + extra + (Gear.of(w) < 0 ? 1 : 0) : 0;
     let en = T0, lost = false;
     for (; fi < foes.length; fi++) {
       const F = foes[fi], Wk = Weak[w](F, w, L.ch), used = /* @__PURE__ */ new Set();
@@ -1071,7 +1095,7 @@ Beat.boss = async (o) => {
         G.tween(0.35, (k) => {
           ff.s = k;
         }, "back");
-        const cards = left.map((t2) => weaponEl(w, t2, { hint: w === "ma" ? L.ch === 0 && !Learn.known(t2) : L.ch === 0 || !Learn.known(t2), own: !L.it.includes(t2) })), bx = el("div", "hnd n" + cards.length);
+        const cards = left.map((t2) => weaponEl(w, t2, { own: !L.it.includes(t2) })), bx = el("div", "hnd n" + cards.length);
         bx.append(...cards);
         const best = cards.find((b2) => Wk.grade(b2._v) === 2);
         Cam.to(BAT, 0.6);
@@ -1085,14 +1109,15 @@ Beat.boss = async (o) => {
           } else say(note_ ? Wk.again : Wk.line);
         };
         ask();
+        let led = false;
         const c = await Tray.choose(cards, (n) => {
-          cards.forEach((b2) => {
-            if (b2._p) b2._p.hidden = false;
-          });
-          if (n > 1 || used.size > 1 || !Save.d.wins) Hand.at(best);
+          if (n > 1 || used.size > 1 || !Save.d.wins) {
+            Hand.at(best);
+            led = true;
+          }
           ask();
         }, w === "ma" ? 11 : 7), t = c._v, g = Wk.grade(t);
-        if (w !== "ma" && !used.size && cards.every((b2) => b2._p.hidden)) Learn.mark(w, F.t, F.t, g === 2 ? 0 : 1);
+        if (w !== "ma" && !used.size && !led) Learn.mark(w, F.t, F.t, g === 2 ? 0 : 1);
         used.add(t);
         Voice.stop();
         Snd.play("ok", 0.6);

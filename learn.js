@@ -234,7 +234,7 @@ const LINES = {
   testen: ["en", "Hello! Let's find the cat!"]
 };
 const LINES_E = { i_wala: "Watch out! Here comes Big Mouth! Get ready to fight!", i_dong: "It's so cold! It's the Ice Pop Monster! Get ready!", i_hong: "Watch out! It's the Volcano Monster! Get ready!", i_bobo: "Look up! The Bubble Monster is here! Get ready!", x_no: "Oops! Try again!", combo: "It is dizzy! Tap, tap, tap!", pair: "Flip the cards! Find the pairs!", fly: "Let's fly! Move your finger!", b_ko: "Yes! Super hit!", b_super: "Your super power is ready!", b_fail: "Out of power! Let's recharge and try again!", g_wala: "A little Big Mouth jumps in!", g_dong: "A little Ice Pop Monster jumps in!", g_hong: "A little Volcano Monster jumps in!", g_bobo: "A little Bubble Monster jumps in!", g_big: "Now the big monster!", f_star: "Draw a shooting star!", f_wind: "Draw circles! Round and round!", f_pals: "Blow the whistle! Call your friends!", f_star2: "Star punch!", f_wind2: "Super tornado!", f_pals2: "Friends, charge!", e_wala: "It says sorry! It will only eat apples!", e_dong: "It says sorry! Ice pops for everyone!", e_hong: "It says sorry! It will grow flowers!", e_bobo: "It says sorry! It will blow bubbles for us!", friend: "It's okay! Let's be friends!", got: "You got a new weapon!" };
-const BAN = { "胜利！": "You win!", "一招打倒！": "Knock out!", "不是这个！": "Not this one!", "强化成功！": "Power up!", "决战！": "Final battle!", "小弟来啦！": "Here it comes!", "流星拳！": "Star Punch!", "超级龙卷风！": "Super Tornado!", "伙伴大冲锋！": "Charge!", "没能量啦！": "Out of power!" };
+const BAN = { "升级！": "Level up!", "长大啦！": "It grew!", "胜利！": "You win!", "一招打倒！": "Knock out!", "不是这个！": "Not this one!", "强化成功！": "Power up!", "决战！": "Final battle!", "小弟来啦！": "Here it comes!", "流星拳！": "Star Punch!", "超级龙卷风！": "Super Tornado!", "伙伴大冲锋！": "Charge!", "没能量啦！": "Out of power!" };
 const CAP = (w) => w[0].toUpperCase() + w.slice(1), SPELL = (w) => [...w.toUpperCase()].join(", ");
 for (const c in ZH) {
   LINES["c" + c] = c + "！";
@@ -249,17 +249,14 @@ for (const c in ZH) {
 }
 for (const w in EN) {
   LINES["c_" + w] = ["en", CAP(w) + "!"];
-  LINES["w_" + w] = ["en", "".concat(SPELL(w), ". ").concat(CAP(w), "!")];
   LINES["d_" + w] = ["en", "".concat(CAP(w), "! Paint the word. ").concat(CAP(w), "!")];
   LINES["h_" + w] = ["en", "Find the word. ".concat(CAP(w), "!")];
-  LINES["j_" + w] = ["en", "Catch ".concat(SPELL(w), "!")];
   LINES["p_" + w] = ["en", "Let's spell. ".concat(CAP(w), "!")];
   LINES["q_" + w] = ["en", "Power up! ".concat(CAP(w), "!")];
   LINES["n_" + w] = ["en", "New weapon! ".concat(CAP(w), "!")];
 }
 for (const t in CRY) if (CRY[t][2]) {
-  if (EN[t]) LINES["o_" + t] = ["en", "".concat(SPELL(t), ". ").concat(CAP(t), "! ").concat(CRY[t][2])];
-  else LINES["o" + t] = "".concat(t, "！").concat(CRY[t][2]);
+  if (!EN[t]) LINES["o" + t] = "".concat(t, "！").concat(CRY[t][2]);
 }
 for (let n = 0; n <= 100; n++) LINES["n" + n] = zhNum(n) + "！";
 LINES.n1000 = "一千！";
@@ -348,6 +345,7 @@ const Learn = {
   mark(sub, key, show, miss, ev = 1) {
     Save.mark(Save.d, Save.p, sub, key, show, miss, ev);
     if (miss) G.weak.add(key);
+    Gear.tell(sub, miss, ev);
     Save.put();
   }
 };

@@ -28,6 +28,10 @@ const Quest = (o, need, opt = {}) => {
     q.aid = false;
     pic.innerHTML = "";
     gl._t = null;
+    await Gear.cheer();
+    await Gear.teach(w, q.T);
+    q.sp = Gear.speed(w, q.T);
+    q.sl = Gear.slow(w, q.T);
     q.ask();
     await heard(1.5);
     pic.append(clue(w, q.T));
@@ -44,13 +48,15 @@ const Quest = (o, need, opt = {}) => {
     if (w === "ma") {
       const K = isN(q.T) ? "num" : kind(q.T);
       shuffle([...IT.filter((t) => (isN(t) ? "num" : kind(t)) === K), ...rivals(q.T)]).forEach(add);
+    } else if (Gear.item(w, q.T)) {
+      Gear.sort(w, q.T, [.../* @__PURE__ */ new Set([...IT, ...more, ...Gear.item(w, q.T) > 0 ? learned(w) : []])]).forEach(add);
     } else {
       shuffle(IT).forEach(add);
       shuffle(more).forEach(add);
     }
     return S.slice(0, k);
   };
-  q.opts = (k) => shuffle([q.id(q.T), ...q.others(k - 1)]);
+  q.opts = (k, lo = 2, hi = k) => shuffle([q.id(q.T), ...q.others(Gear.many(w, q.T, k, lo, hi) - 1)]);
   q.ok = () => {
     if (off) off();
     off = null;
@@ -75,7 +81,7 @@ const Quest = (o, need, opt = {}) => {
     off = G.on((dt) => {
       if (q.hold) return;
       q.idle += dt;
-      if (q.idle > (q.bad ? 2.6 : w === "ma" ? wait + 3 : wait) && !Hand.fn) {
+      if (q.idle > (q.bad ? 2.6 : (w === "ma" ? wait + 3 : wait) * (q.sl || 1)) && !Hand.fn) {
         const p = find();
         if (p) {
           if (!q.bad) q.aid = true;
@@ -199,9 +205,9 @@ Object.assign(Beat, {
       win(f);
     };
     const wave = () => {
-      const X = shuffle([0.24, 0.5, 0.76]);
-      q.opts(3).forEach((v, i) => {
-        const c = BC5[k0++ % 5], b = el("button", "bub hard"), T = 3.2, H = 0.74 + rand(0.08), spin = rand(-0.5, 0.5), vx = (0.5 - X[i]) * 0.05;
+      const O = q.opts(3, 2, 4), X = shuffle([0, 0, [0.32, 0.68], [0.24, 0.5, 0.76], [0.16, 0.39, 0.62, 0.85]][O.length]);
+      O.forEach((v, i) => {
+        const c = BC5[k0++ % 5], b = el("button", "bub hard"), T = 3.2 / (q.sp || 1), H = 0.74 + rand(0.08), spin = rand(-0.5, 0.5), vx = (0.5 - X[i]) * 0.05;
         shades(b, "--b", c);
         b.append(face(w, v));
         const f = Fl.add(b, { x: X[i], y: 1.12, v, c, bx: 0, by: 0 });
@@ -295,13 +301,13 @@ Object.assign(Beat, {
       q.hold = true;
       await q.next();
       q.hold = false;
-      const V = q.opts(4), F = V.map((v, i) => {
+      const V = q.opts(4, 2, 5), F = V.map((v, i) => {
         const e = el("button", "fsh"), im = picEl(["d_fish", "d_tropic", "d_puffer", "d_dolphin"][(i + q.n) % 4]), g = el("span", "lbl");
         g.append(face(w, v));
         e.append(im, g);
         e._v = v;
         b.append(e);
-        const f2 = { e, im, v, x: rand(0.12, 0.88), y: 0.24 + i * 0.19, d: Math.random() < 0.5 ? -1 : 1, sp: rand(0.055, 0.09), t: rand(6) };
+        const f2 = { e, im, v, x: rand(0.12, 0.88), y: V.length > 4 ? 0.2 + i * 0.155 : V.length < 4 ? 0.3 + i * 0.24 : 0.24 + i * 0.19, d: Math.random() < 0.5 ? -1 : 1, sp: rand(0.055, 0.09) * (q.sp || 1), t: rand(6) };
         e.style.animationDelay = i * 0.08 + "s";
         return f2;
       });
@@ -390,7 +396,7 @@ Object.assign(Beat, {
       q.hold = true;
       await q.next();
       q.hold = false;
-      const F = q.opts(4).map((v, i, A) => {
+      const F = q.opts(4, 2, 5).map((v, i, A) => {
         const e = el("button", "cpsl");
         shades(e, "--b", BC5[(i + q.n) % 5]);
         e.append(face(w, v));
@@ -454,41 +460,15 @@ Object.assign(Beat, {
   },
   /* 过河：一排三块石头，踩对了才跳得过去 */
   async bridge(o) {
-    const q = Quest(o, o.need || 4), { w, m, h } = q, X = (i) => -1.7 + i * (3.5 / (q.need - 1 || 1)), Z = [-2, 0.35, 2.7], WA = Pic.art("#river", () => {
-      const c = document.createElement("canvas");
-      c.width = 512;
-      c.height = 512;
-      const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 512, 0);
-      g.addColorStop(0, "rgba(40,130,240,0)");
-      g.addColorStop(0.08, "#2f8df2");
-      g.addColorStop(0.5, "#46b4ff");
-      g.addColorStop(0.92, "#2f8df2");
-      g.addColorStop(1, "rgba(40,130,240,0)");
-      x.fillStyle = g;
-      x.fillRect(0, 0, 512, 512);
-      x.strokeStyle = "rgba(255,255,255,.35)";
-      x.lineWidth = 7;
-      x.lineCap = "round";
-      const r = rng(4);
-      for (let i = 0; i < 46; i++) {
-        const a = 50 + r() * 400, b = r() * 500, l = 14 + r() * 30;
-        x.beginPath();
-        x.moveTo(a, b);
-        x.quadraticCurveTo(a + l / 2, b - 9, a + l, b);
-        x.stroke();
-      }
-      return c;
-    });
-    Cam.to({ eye: [0, 9.6, 12.2], tgt: [0, 0.75, 0.2], fov: E.asp < 1 ? 0.72 : 0.56, shift: 0.17 }, 0.7);
-    const wa = Props.add("stk", { set: "stk", tex: WA, w: 0.56, a: 1, p: [0.1, 0.04, 0.4], s: 0.01, r: [-Math.PI / 2, 0, 0], nosh: 1, keep: 1 });
+    const q = Quest(o, o.need || 4), { w, m, h } = q, X = (i) => -1.7 + i * (3.5 / (q.need - 1 || 1)), Z = [-2, 0.35, 2.7], U = W.river = { k: 0 };
+    Cam.to({ eye: [0, 9.6, 12.2], tgt: [0, 0.75, 0.2], fov: 0.56, shift: 0.17 }, 0.7);
     Snd.play("water", 0.8, 0.8);
-    G.tween(0.5, (k) => {
-      wa.s = 4.9 * k;
+    G.tween(0.8, (k) => {
+      U.k = k;
+    }, "out");
+    const sea = W.th === "sea", rip = G.on(() => {
+      if (sea && Math.random() < 0.16) E.spawn({ p: [rand(-1.7, 1.9), 0.05, rand(-2.4, 3)], v: [rand(-0.1, 0.1), rand(1, 2.2), 0], img: 3, s: rand(0.05, 0.14), life: rand(1.2, 2.2), c: [0.75, 0.97, 1], a: 0.7, add: 0.3 });
     });
-    const rip = G.on(() => {
-      if (Math.random() < 0.14) E.spawn({ p: [rand(-2, 2), 0.1, rand(-1.5, 3)], v: [0, 0, 0], img: 3, s: 0.05, s2: 0.4, life: 1.1, c: [0.8, 0.95, 1], a: 0.5 });
-    });
-    const tx = await Pic.tex("d_stone");
     h.stop();
     await G.wait(0.3);
     while (q.n < q.need) {
@@ -497,7 +477,7 @@ Object.assign(Beat, {
       await q.next();
       q.hold = false;
       const V = q.opts(3), F = V.map((v, j) => {
-        const s = Props.add("stk", { set: "stk", tex: tx, w: 1, a: 1, p: [X(i), 0.12, Z[j]], s: 0.01, r: [-0.7, 0, 0], nosh: 1, keep: 1 }), b2 = el("button", "sgn " + w);
+        const s = Props.add("boulder", { p: [X(i), 0.01, Z[j]], s: 0.01, sx: 1.12, sy: 0.3, r: [0, i * 1.7 + j * 2.3, 0], tint: [0.5, 0.47, 0.46, 0.82], keep: 1 }), b2 = el("button", "sgn " + w);
         b2.append(face(w, v));
         pop(s, 0.62, 0.3);
         const f2 = Fl.add(b2, { s: 0, bx: 0, by: 0, v, st: s });
@@ -572,7 +552,12 @@ Object.assign(Beat, {
     h.r.x = 0;
     const p0 = [...h.pos];
     Props.list.forEach((z) => {
-      if (z.set === "stk" && z.keep) shrink(z, 0.4);
+      if (z.part === "boulder" && z.keep) shrink(z, 0.4);
+    });
+    G.tween(0.6, (k) => {
+      U.k = 1 - k;
+    }).then(() => {
+      if (W.river === U) W.river = null;
     });
     await G.tween(0.55, (k) => {
       h.pos = [lerp(p0[0], HX, k), Math.sin(k * Math.PI) * 1.2 + p0[1] * (1 - k), p0[2] * (1 - k)];
@@ -641,7 +626,7 @@ Object.assign(Beat, {
       q.hold = true;
       await q.next();
       q.hold = false;
-      const V = q.opts(5), P = shuffle(S).sort((a, b) => 0);
+      const V = q.opts(5, 3, E.asp < 1 ? 6 : 7), P = shuffle(S).sort((a, b) => 0);
       F = V.map((v, i) => {
         const b = el("span", "bub hard");
         shades(b, "--b", BC5[(i + q.n) % 5]);
@@ -817,15 +802,16 @@ Object.assign(Beat, {
       await q.next();
       q.hold = false;
       const V = q.opts(3);
-      F = I.map((z, i) => {
+      F = V.map((v, i) => {
+        const z = I[i];
         z.go = 0;
         z.s = 0.01;
         G.tween(0.3, (k) => {
           z.s = 0.5 * k;
         }, "back");
         const b2 = el("button", "sgn " + w);
-        b2.append(face(w, V[i]));
-        const f2 = Fl.add(b2, { s: 0, bx: 0, by: 0, v: V[i], i: z });
+        b2.append(face(w, v));
+        const f2 = Fl.add(b2, { s: 0, bx: 0, by: 0, v, i: z });
         f2.fn = (g) => {
           const p = E.project([z.p[0], z.p[1] + 0.82, z.p[2]]);
           g.x = p[0] / E.w;
@@ -897,7 +883,7 @@ Object.assign(Beat, {
         }
         void last;
       }
-      const O = q.others(4), on = (c, z) => path.findIndex((p) => p[0] === c && p[1] === z), G_ = el("div", "grid");
+      const O = q.others(Gear.many(w, q.T, 4, 2, 4)), on = (c, z) => path.findIndex((p) => p[0] === c && p[1] === z), G_ = el("div", "grid");
       const cells = [];
       for (let z = 0; z < R; z++) for (let c = 0; c < C; c++) {
         const i = on(c, z), e = el("button", "cel");
@@ -1193,19 +1179,19 @@ Object.assign(Beat, {
       m.pos[1] = low;
     });
     const gates = () => {
-      const V = q.opts(3);
+      const V = q.opts(3, 3);
       F = V.map((v, i) => {
         const b = el("button", "gat g_" + i);
         b.append(face(w, v));
         const f = Fl.add(b, { x: 1.12, y: Y[i], v, i, bx: 0, by: 0 });
         f.fn = (g, dt) => {
           if (g.used || q.hold) return;
-          g.x -= dt * 0.165 * (E.asp < 1 ? 1.1 : 1);
+          g.x -= dt * 0.165 * (E.asp < 1 ? 1.1 : 1) * (q.sp || 1);
           if (g.x < X0 + 0.03) {
             F.forEach((z) => {
               z.used = 1;
             });
-            pass(F[lane]);
+            pass(F[Math.min(lane, F.length - 1)]);
           }
         };
         tap(b, () => {

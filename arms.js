@@ -11,16 +11,16 @@ const mood = (t) => {
 };
 const Arm = {
   col: (w, t) => HUES[t] || tagCol(w, t),
-  gl: (t) => ZH[t] && CAST[t] ? null : Stk.add(Pic.art("g:" + t, () => glyphArt(t, tagCol(ZH[t] ? "zh" : "en", t))), { p: G.hero.at("chest", 0.4, 1.4, 0.8), s: 0.01 }),
+  gl: (t) => ZH[t] && CAST[t] ? null : Stk.add(Pic.art("g:" + t, () => glyphArt(t, inkCol(ZH[t] ? "zh" : "en", t))), { p: G.hero.at("chest", 0.4, 1.4, 0.8), s: 0.01 }),
   async mk(w, t, o = {}) {
-    const n = picOf(w, t), g = () => Pic.art("g:" + t, () => glyphArt(t, Arm.col(w, t) === "#ffffff" ? "#8fb4ff" : tagCol(w, t))), tx = n === "say" ? null : await Pic.tex(n), q = Stk.add(tx || g(), Object.assign({ s: 0.01, p: [G.hero.pos[0] + 1.3, 2.3, 1.7] }, o));
+    const n = picOf(w, t), g = () => Pic.art("g:" + t, () => glyphArt(t, Arm.col(w, t) === "#ffffff" ? "#8fb4ff" : inkCol(w, t))), tx = n === "say" ? null : await Pic.tex(n), q = Stk.add(tx || g(), Object.assign({ s: 0.01, p: [G.hero.pos[0] + 1.3, 2.3, 1.7] }, o));
     if (!tx) q.w = q.tex.asp * 0.86;
     q.t_ = t;
     return q;
   },
   // 大字飞出来，一闪变成图
   async show(w, t, hold = 0.35) {
-    const h = G.hero, col = tagCol(w, t), c = rgb01(col), a = [h.pos[0] + (w === "en" && t.length > 4 ? 1.75 : 1.4), 2.35, 1.9], q2 = Arm.mk(w, t, { p: a });
+    const h = G.hero, col = inkCol(w, t), c = rgb01(col), a = [h.pos[0] + (w === "en" && t.length > 4 ? 1.75 : 1.4), 2.35, 1.9], q2 = Arm.mk(w, t, { p: a });
     Cam.to({ eye: [-0.9, 2, 10.6], tgt: [-0.75, 2.05, 0], fov: 0.58, shift: 0 }, 0.45, "out");
     h.play(HA.cast);
     h.charge = 0;

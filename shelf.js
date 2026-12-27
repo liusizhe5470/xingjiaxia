@@ -326,7 +326,7 @@ const Shelf = {
         st.append(q2);
       }
       b.append(st);
-      line = w === "zh" ? "r" + t : w === "en" ? "w_" + t : nm(w, t);
+      line = w === "zh" ? "r" + t : w === "en" ? named("en", t) : nm(w, t);
       if (Shelf.fresh(w, t)) {
         Save.see([Shelf.key(w, t)]);
         const q2 = [...$("bgl").querySelectorAll(".bw")].find((x) => x._k === t);
@@ -390,7 +390,7 @@ const Shelf = {
     Shelf.last = [w, t];
     q.hidden = true;
     const need = [Xf.get(sub), w === "sup" ? true : Pic.need(w, [t])], F = SPECS.filter((k2) => Mons.ok[k2]), P = F.filter((k2) => Save.d.cnt[SPEC[k2].id]), k = pick(P.length ? P : F), rg = w === "sup" ? 0 : LVOF[t] / 15 | 0;
-    if (PLACE[rg]) need.push(W.need(PLACE[rg]));
+    need.push(W.need(placeOf(k, rg)));
     $("busy").textContent = "准备中…";
     $("busy").hidden = false;
     await Promise.all(need);

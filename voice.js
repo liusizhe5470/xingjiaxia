@@ -190,6 +190,7 @@ for (const k in ALT) {
     (e ? LINES_E : LINES)[n + "#" + (i + 1)] = t;
   });
 }
+const ASKZ = { h: "找一找，是哪个字？", j: "接住它！", u: "用哪个字打它？", q: "强化武器！", b: "它最怕这个字！", e: "不是这个！再找找！", P: "它想吃这块饼干！" }, ASKE = { h: "Find the word!", q: "Power up!", p: "Let's spell!", v: "It is scared of this word!", v2: "Oops! Look again!", P: "It wants this cookie!" };
 const Voice = {
   mode: "auto",
   tone: "airy",
@@ -369,7 +370,7 @@ const Voice = {
     const id = Voice.id, L = ids.map((i) => Voice.line(Voice.vary(i)));
     Voice.wait(id);
     const est = Math.min(3.2, 0.5 + L.reduce((a, s) => a + s.t.length * (s.l === "zh" ? 0.17 : 0.065), 0));
-    if (o.show !== false && !o.soft) Voice.sub(L.map((s) => s.t).join(" "));
+    if (o.show !== false && !o.soft) Voice.sub(L.map(Voice.seen).join(" "));
     if (Voice.mode === "off" || !Snd.on) {
       Voice.go(id);
       await pause(Math.min((_a = o.min) != null ? _a : 1.2, est));
@@ -502,6 +503,17 @@ const Voice = {
       await pause(gap);
     }
   },
+  // 考他的那几句里有答案：念出来就行，不写在屏幕上，不然照着样子找，不用认字也能选对。没有声音的时候才照写
+  seen(s) {
+    if (Voice.mode === "off" || !Snd.on || Voice.engine() === "none") return s.t;
+    const id = s.id.replace(/[#~].*$/, ""), k = /^s_([a-z]+)_(.)$/.exec(id), e = /^(h|q|p|v|v2|P)_(.+)$/.exec(id), t = /^T(.+)_\d+$/.exec(id);
+    if (k) return (k[1] === "big" ? k[2] === "大" ? "怪兽长高啦！" : "怪兽太高啦！" : s.t.slice(0, s.t.indexOf("！") + 1)) + "该用哪个字？";
+    if (id.length === 2 && ASKZ[id[0]] && ZH[id[1]]) return ASKZ[id[0]].replace(id[1], "要");
+    if (e && EN[e[2]]) return ASKE[e[1]];
+    if (id[0] === "V" && LINES["W" + id.slice(1)]) return "组一个词！";
+    if (t && SENTS[t[1]]) return s.l === "en" ? "Listen! Put the words in order." : "听好了，请词上车。";
+    return s.t;
+  },
   sub(t) {
     const c = $("sub");
     if (!c) return;
@@ -593,7 +605,7 @@ const Voice = {
 };
 const pause = (s) => G.frozen && !window.__shot ? new Promise((r) => setTimeout(r, s * 1e3)) : G.wait(s);
 const Rec = {
-  groups: [["汉字口令", Object.keys(ZH).map((c) => "c" + c)], ["汉字教学（涂一涂）", Object.keys(ZH).map((c) => "d" + c)], ["英语单词", Object.keys(EN).map((w) => "c_" + w)], ["英语拼读", Object.keys(EN).map((w) => "w_" + w)], ["数数", Array.from({ length: 20 }, (_, i) => "n" + (i + 1))], ["数字岛的题目", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i).map((t) => "y" + t)], ["数字岛的答案", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i && kind(t) !== "num").map((t) => "x" + t)], ["组词", Object.values(WORDS).flat().map((x) => "W" + x)], ["句子", Object.keys(SENTS).flatMap((k) => SENTS[k].map((q, i) => "S".concat(k, "_").concat(i)))], ["动物叫声", Object.keys(CRY).filter((t) => t !== "bus" && t !== "van").map((t) => "a_" + t)], ["汉字决战", Object.keys(ZH).map((c) => "b" + c)], ["英语决战", Object.keys(EN).map((w) => "v_" + w)], ["提示和夸奖", ["b_ko", "b_hardn", "g_big", "b_fail", "x_no", "combo", "m_load", "m_big", "m_ord", "pair", "fly", "got", "friend"]]],
+  groups: [["汉字口令", Object.keys(ZH).map((c) => "c" + c)], ["汉字教学（涂一涂）", Object.keys(ZH).map((c) => "d" + c)], ["英语单词", Object.keys(EN).map((w) => "c_" + w)], ["数数", Array.from({ length: 20 }, (_, i) => "n" + (i + 1))], ["数字岛的题目", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i).map((t) => "y" + t)], ["数字岛的答案", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i && kind(t) !== "num").map((t) => "x" + t)], ["组词", Object.values(WORDS).flat().map((x) => "W" + x)], ["句子", Object.keys(SENTS).flatMap((k) => SENTS[k].map((q, i) => "S".concat(k, "_").concat(i)))], ["动物叫声", Object.keys(CRY).filter((t) => t !== "bus" && t !== "van").map((t) => "a_" + t)], ["汉字决战", Object.keys(ZH).map((c) => "b" + c)], ["英语决战", Object.keys(EN).map((w) => "v_" + w)], ["提示和夸奖", ["b_ko", "b_hardn", "g_big", "b_fail", "x_no", "combo", "m_load", "m_big", "m_ord", "pair", "fly", "got", "friend"]]],
   st: null,
   async mic() {
     if (Rec.st && Rec.st.active) return Rec.st;

@@ -53,7 +53,7 @@ const LV = {
     if (h.length > 80) h.splice(1, 1);
   }
 };
-const blank = (ep) => ({ v: 3, mv: 2, ep: ep || 0, prog: { zh: 0, en: 0, ma: 0 }, star: { zh: [], en: [], ma: [] }, own: { zh: [], en: [], ma: [] }, sup: [], mem: {}, stat: { en: [0, 0], zh: [0, 0], ma: [0, 0] }, wins: 0, cnt: Array(NMON).fill(0), log: {}, pre: {}, look: [], fed: Array(NMON).fill(0), ate: {}, pal: null, tale: 0, tmr: null });
+const blank = (ep) => ({ v: 3, mv: 2, ep: ep || 0, prog: { zh: 0, en: 0, ma: 0 }, star: { zh: [], en: [], ma: [] }, own: { zh: [], en: [], ma: [] }, sup: [], mem: {}, stat: { en: [0, 0], zh: [0, 0], ma: [0, 0] }, wins: 0, cnt: Array(NMON).fill(0), log: {}, pre: {}, look: [], fed: Array(NMON).fill(0), ate: {}, pal: null, tale: 0, tmr: null, ph: { s: {}, r: {} }, gear: Object.assign({}, ...SUBS.map((w) => ({ [w]: { g: 0, r: 0, x: 0, t: 0, b: 0, l: "", h: [] } }))) });
 const newDay = () => ({ t: 0, lv: 0, q: [0, 0, 0, 0, 0, 0], ck: [0, 0], p: [0, 0, 0, 0, 0, 0] });
 const MK = ["n", "streak", "bad", "e", "o", "q", "g", "d", "f", "l"], packM = (M) => {
   const r = {};
@@ -127,6 +127,14 @@ const Save = {
     });
     for (const k in s.ate || {}) d.ate[k] = Math.max(d.ate[k] || 0, +s.ate[k] || 0);
     if (s.tale) d.tale = 1;
+    for (const k of ["s", "r"]) for (const x in (s.ph || {})[k] || {}) {
+      const a = d.ph[k][x], b = s.ph[k][x];
+      if (Array.isArray(b) && (!a || b[0] > a[0])) d.ph[k][x] = b.slice(0, 3).map(Number);
+    }
+    for (const w of SUBS) {
+      const q = (s.gear || {})[w];
+      if (q && +q.t > d.gear[w].t) d.gear[w] = { g: clamp(Math.round(+q.g) || 0, -2, 2), r: +q.r || 0, x: +q.x || 0, t: +q.t, b: +q.b || 0, l: String(q.l || "").slice(-20), h: (q.h || []).slice(-60) };
+    }
     if (s.tmr && +s.tmr.d >= (d.tmr ? d.tmr.d : 0)) d.tmr = { i: clamp(+s.tmr.i | 0, 0, NMON - 1), d: +s.tmr.d, u: Math.max(+s.tmr.u || 0, d.tmr && d.tmr.d === +s.tmr.d ? d.tmr.u : 0) };
     if (s.pal && +s.pal.t > (d.pal ? d.pal.t : 0)) d.pal = { i: clamp(+s.pal.i | 0, 0, NMON - 1), d: +s.pal.d || 0, t: +s.pal.t };
   },

@@ -164,17 +164,12 @@ const Pet = {
       return (w === "en" && n > 2 ? R.sort((a, b) => (b[0] === t[0]) - (a[0] === t[0])) : R).slice(0, n);
     }) };
   },
-  cookie(w, v, hint) {
+  cookie(w, v) {
     const b = el("button", "ck " + w), i = el("span", "cki");
     b._v = v;
     if (w === "ma") i.append(aEl(v));
     else i.append(el("b", v.length > 6 ? "l7" : v.length > 4 ? "l5" : v.length > 3 ? "l4" : "", v));
     b.append(i);
-    if (w !== "ma") {
-      b._p = picEl(picOf(w, v), "ckp");
-      b._p.hidden = !hint;
-      b.append(b._p);
-    }
     b.setAttribute("aria-label", w === "ma" ? "答案" : v);
     return b;
   },
@@ -194,8 +189,8 @@ const Pet = {
     for (let i = 0; i < n; i++) E.spawn({ p: [p[0] + rand(-0.15, 0.15), p[1] + rand(-0.1, 0.1), p[2] + 0.1], v: FX.dir(rand(0.8, 2.4), 1), g: 7, img: pick([6, 0, 8]), s: rand(0.03, 0.08), life: rand(0.45, 0.8), c: pick([[0.93, 0.66, 0.32], [0.8, 0.5, 0.2], [0.38, 0.18, 0.08]]), add: 0, vr: rand(-6, 6), floor: 0.05 });
   },
   async bite(w, M) {
-    const i = M.i, t = M.L[i], O = M.O[i], m = G.mon, ma = w === "ma", me = ma ? ansId(t) : t, hint = !ma && !Learn.known(t), L = [me, ...O], cards = (ma && isN(t) ? L.sort((a, b2) => a - b2) : shuffle(L)).map((v) => Pet.cookie(w, v, hint)), right = cards.find((b2) => b2._v === me), bx = el("div", "hnd cks n" + cards.length), en = w === "en";
-    let miss = 0, aid = hint;
+    const i = M.i, t = M.L[i], O = M.O[i], m = G.mon, ma = w === "ma", me = ma ? ansId(t) : t, L = [me, ...O], cards = (ma && isN(t) ? L.sort((a, b2) => a - b2) : shuffle(L)).map((v) => Pet.cookie(w, v)), right = cards.find((b2) => b2._v === me), bx = el("div", "hnd cks n" + cards.length), en = w === "en";
+    let miss = 0, aid = false;
     const bub = ma ? Pet.sum(t) : el("div", "fear v pw");
     if (!ma) bub.append(picEl(picOf(w, t)));
     const f = Fl.add(bub, { s: 0, bx: 2e-3, by: 5e-3 }), S = ma ? 0.82 : 1;
@@ -217,12 +212,14 @@ const Pet = {
     say(i ? line : ["pt_hi", line]);
     for (; ; ) {
       const c = await Tray.choose(cards, (n) => {
-        aid = true;
-        if (ma) bub._open();
-        else cards.forEach((b2) => {
-          b2._p.hidden = false;
-        });
-        if (n > 1 || miss) Hand.at(right);
+        if (ma) {
+          aid = true;
+          bub._open();
+        }
+        if (n > 1 || miss) {
+          aid = true;
+          Hand.at(right);
+        }
         Pet.ask();
       }, ma ? 11 : 8);
       Voice.stop();
@@ -238,9 +235,6 @@ const Pet = {
         await say("x_no", { min: 0.5 });
         say(again);
       } else {
-        cards.forEach((b2) => {
-          b2._p.hidden = false;
-        });
         say(again);
         await G.wait(0.5);
       }
@@ -248,7 +242,7 @@ const Pet = {
       if (cards.length === 1) Hand.at(right);
     }
     Pet.ask = null;
-    Learn.mark(w, t, showT(t), miss, aid && !miss ? 0 : hint ? 0 : 1);
+    Learn.mark(w, t, showT(t), miss, aid && !miss ? 0 : 1);
     (Pet.seen[Day.now() + w] || (Pet.seen[Day.now() + w] = [])).push(t);
     right.classList.add("win");
     Snd.play("ok", 0.8);
@@ -256,7 +250,7 @@ const Pet = {
       if (bub._q) bub._q.textContent = val(t);
       bub._e.classList.add("ok");
     }
-    const z = Pet.cookie(w, me, false), [x, y] = ctr(right);
+    const z = Pet.cookie(w, me), [x, y] = ctr(right);
     m.mt = 1;
     m.gt = [-0.2, -0.1];
     await G.wait(0.18);

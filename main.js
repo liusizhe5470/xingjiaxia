@@ -1,5 +1,5 @@
 "use strict";
-const SIZES = { "core.bin": 1578523, "m1.bin": 494964, "m2.bin": 197276, "m3.bin": 407496, "m4.bin": 210883, "xs.bin": 253396, "xz.bin": 840372, "xe.bin": 531622, "m5.bin": 254482, "m6.bin": 321322, "m7.bin": 204388, "m8.bin": 192756 };
+const SIZES = { "core.bin": 1924315, "m1.bin": 693340, "m2.bin": 357351, "m3.bin": 579473, "m4.bin": 335349, "xs.bin": 390088, "xz.bin": 990617, "xe.bin": 1257607, "m5.bin": 457553, "m6.bin": 476349, "m7.bin": 275348, "m8.bin": 517739 };
 let got = 0, total = 0;
 const bar = (k) => {
   $("lb").style.width = Math.min(96, 3 + k * 93) + "%";
@@ -28,6 +28,7 @@ const grab = async (u, track) => {
   return o.buffer;
 };
 const broke = (x, net) => {
+  Oops.put(x);
   $("load").hidden = false;
   $("load").style.opacity = 1;
   const v = /Chrom\w*\/(\d+)/.exec(navigator.userAgent), t = window.APK ? "没有加载成功，请退出游戏再打开一次。" : net ? "没有加载成功，请检查网络后刷新页面。" : "没有加载成功，请刷新页面再试。", s = document.createElement("small");
@@ -100,14 +101,9 @@ const boot = async (state) => {
     return;
   }
   G.hero = new Hero();
-  const sk = THEMES[SPEC[first].theme].sky;
   Mons.ok[first] = new Monster(first);
   Mons.p[first] = Promise.resolve(true);
-  if (sk !== "sky.webp") grab(sk).then((b) => createImageBitmap(new Blob([b], { type: "image/webp" }))).then((i) => {
-    W.addSky(sk, i);
-    if (G.phase === "battle" && G.mon.key === first) W.theme(SPEC[first].theme);
-  }).catch(() => {
-  });
+  W.warm(SPEC[first].theme);
   $("title").classList.remove("wait");
   $("task").textContent = "按住徽章，变身！";
   $("badge").querySelector(".fg").style.strokeDashoffset = 301.6;
@@ -139,6 +135,7 @@ const boot = async (state) => {
     Snd.need("boss");
     await grab("snd/win.mp3").then((b) => Snd.give("win", b)).catch(() => {
     });
+    for (const n in THEMES) await W.warm(n);
     for (const n of /* @__PURE__ */ new Set(["isle_zh", "isle_en", "isle_ma", "isle_n", "lock", "crown", "chest", "chest2", ...Object.values(HANZI), ...WORDS3, ...WORDS4, "apple", "star", "whistle", "balloon", "smile", "fire", "water", "rock", "wind"])) {
       const i = new Image();
       i.src = "pic/".concat(n, ".webp");

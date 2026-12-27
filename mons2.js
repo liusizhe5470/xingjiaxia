@@ -5,6 +5,7 @@ Object.assign(SPEC, {
   gun: {
     id: 4,
     file: "m5.bin",
+    dt: [3.4, 0.8, 3.4, 0.74],
     name: "毛球怪·滚滚",
     short: "滚滚",
     theme: "farm",
@@ -43,6 +44,7 @@ Object.assign(SPEC, {
   bao: {
     id: 5,
     file: "m6.bin",
+    dt: [1.3, 1.3, 1.3, 0.15],
     name: "恐龙怪·暴暴",
     short: "暴暴",
     theme: "farm",
@@ -79,6 +81,7 @@ Object.assign(SPEC, {
   jia: {
     id: 6,
     file: "m7.bin",
+    dt: [1.1, 1.1, 1.1, 0.14],
     name: "螃蟹怪·夹夹",
     short: "夹夹",
     theme: "sea",

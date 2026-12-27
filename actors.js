@@ -152,7 +152,7 @@ class Actor {
     const T = this.mm, S = this.S || (this.S = new Float32Array(16)), F = this.F || (this.F = new Float32Array(16));
     for (const p of this.m.parts) {
       if (this.hide.has(p.n) || p.mat === 13) continue;
-      if (depth && (p.ic < 1500 || p.mat === 6)) continue;
+      if (depth && (p.sm || p.mat === 6)) continue;
       const fx = this.fx[p.n];
       if (fx && fx.s === 0) continue;
       const o = depth ? null : this.opts(p);
@@ -363,6 +363,8 @@ class Hero extends Actor {
       o.face = [f.open * this.bl, f.smile, f.angry, f.look];
     }
     o.emi = 1 + this.charge * 1.5;
+    if (p.mat === 4) o.dt = [2.6, 2.6, 2.6, 0.3];
+    else if (p.mat === 2) o.dt = [8, 8, 8, 0.2];
     if (p.n === "scarf" && Rank.tier) o.tint = [...Rank.col(2, 1, this.t), 0.92];
     return o;
   }
@@ -581,7 +583,7 @@ const Cam = {
     E.eye = e;
     M4.look(E.V, e, g, Cam.roll + Math.sin(t * 57) * s * 0.01);
     let f = Cam.fov;
-    if (E.asp < 1.35) f = 2 * Math.atan(Math.tan(f / 2) * Math.min(1.35 / E.asp, 2.1));
+    if (E.asp < 1.35) f = 2 * Math.atan(Math.tan(f / 2) * Math.min(1.35 / E.asp, 2.7));
     M4.persp(E.P, f, E.asp, 0.2, 260, Cam.sx, Cam.shift);
     M4.mul(E.VP, E.P, E.V);
   }
