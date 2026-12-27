@@ -219,10 +219,13 @@ const Gap = {
     }
     Gap.fix([...T]);
   },
-  put(e, k, v) {
+  // 一样东西可能既要跟上一行隔开，自己里面又有一排：两边的外边距要加起来（d 是加上去的那一份）
+  put(e, k, v, d) {
     const s = e._gp || (e._gp = {});
-    if (!(k in s)) s[k] = e.style[k];
-    e.style[k] = v;
+    if (!(k in s)) {
+      s[k] = e.style[k];
+      e.style[k] = v;
+    } else e.style[k] = d === void 0 ? v : parseFloat(e.style[k]) + d + "px";
   },
   back(e) {
     const s = e._gp;
@@ -233,8 +236,9 @@ const Gap = {
   },
   fix(T) {
     const B = /* @__PURE__ */ new Set();
-    for (const t of T) {
+    for (let t of T) {
       if (t.nodeType !== 1 || !t.isConnected) continue;
+      while (t.parentElement && Gap.box.has(t) && Gap.box.has(t.parentElement)) t = t.parentElement;
       if (t.matches(Gap.sel)) B.add(t);
       for (const e of t.querySelectorAll(Gap.sel)) B.add(e);
     }
@@ -254,7 +258,7 @@ const Gap = {
     for (const [e, w] of W) {
       Gap.box.set(e, w.kids);
       if (window.__nogap) e.style.gap = "0px";
-      for (const [x, k, v] of w.set) Gap.put(x, k, v);
+      for (const [x, k, v, d] of w.set) Gap.put(x, k, v, d);
     }
   },
   auto(e, k) {
@@ -294,13 +298,13 @@ const Gap = {
       for (let i = 1; i < it.length; i++) {
         const a = it[i - 1], b = it[i];
         if (b.k) {
-          if (!Gap.auto(b.k, css(A))) set.push([b.k, A, n(b.q[A]) + g + "px"]);
-        } else if (a.k && !Gap.auto(a.k, css(Z))) set.push([a.k, Z, n(a.q[Z]) + g + "px"]);
+          if (!Gap.auto(b.k, css(A))) set.push([b.k, A, n(b.q[A]) + g + "px", g]);
+        } else if (a.k && !Gap.auto(a.k, css(Z))) set.push([a.k, Z, n(a.q[Z]) + g + "px", g]);
       }
     } else {
       for (const x of it) if (x.k) {
-        if (cg) set.push([x.k, "marginLeft", n(x.q.marginLeft) + cg / 2 + "px"], [x.k, "marginRight", n(x.q.marginRight) + cg / 2 + "px"]);
-        if (rg) set.push([x.k, "marginTop", n(x.q.marginTop) + rg / 2 + "px"], [x.k, "marginBottom", n(x.q.marginBottom) + rg / 2 + "px"]);
+        if (cg) set.push([x.k, "marginLeft", n(x.q.marginLeft) + cg / 2 + "px", cg / 2], [x.k, "marginRight", n(x.q.marginRight) + cg / 2 + "px", cg / 2]);
+        if (rg) set.push([x.k, "marginTop", n(x.q.marginTop) + rg / 2 + "px", rg / 2], [x.k, "marginBottom", n(x.q.marginBottom) + rg / 2 + "px", rg / 2]);
       }
       for (const [g, a, z, size] of [[cg, "Left", "Right", "Width"], [rg, "Top", "Bottom", "Height"]]) {
         if (!g) continue;
@@ -309,7 +313,7 @@ const Gap = {
           set.push([e, "padding" + a, pa - h + "px"], [e, "padding" + z, pz - h + "px"]);
           continue;
         }
-        set.push([e, "margin" + a, n(c["margin" + a]) - h + "px"], [e, "margin" + z, n(c["margin" + z]) - h + "px"]);
+        set.push([e, "margin" + a, n(c["margin" + a]) - h + "px", -h], [e, "margin" + z, n(c["margin" + z]) - h + "px", -h]);
         const m = c["max" + size];
         if (m !== "none") set.push([e, "max" + size, /%/.test(m) ? "calc(".concat(m, " + ").concat(g, "px)") : n(m) + g + "px"]);
         const mi = c["min" + size];

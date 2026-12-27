@@ -99,7 +99,7 @@ const Eye = {
     Eye.s.l = Date.now();
     if ((Eye.t += dt) < 1) return;
     Eye.t = 0;
-    if (["title", "isle", "map", "bag"].includes(G.phase)) {
+    if (["title", "isle", "map", "bag"].includes(G.phase) || Pet.calm()) {
       if (!Eye.gate(Eye.here())) Eye.tag();
     } else if (G.phase === "card") Eye.tag();
   },
@@ -112,7 +112,7 @@ const Eye = {
   // 歇完以后回到哪里
   here() {
     const p = G.phase, s = G.sub, c = G.mapCh;
-    return p === "title" ? R.home : p === "bag" ? () => R.bag(Shelf.w0, Shelf.from) : s ? () => R.map(s, c) : () => R.isles(true);
+    return p === "title" ? R.home : p === "bag" ? () => R.bag(Shelf.w0, Shelf.from) : p === "pet" ? () => R.pet(s) : s ? () => R.map(s, c) : () => R.isles(true);
   },
   // 快到时间了，页面上的字跟着变
   tag() {
@@ -188,6 +188,8 @@ const Eye = {
     $("eyp").textContent = far ? "让眼睛歇一会儿，充满电再接着玩。" : "";
     $("eybat").hidden = over;
     $("wake").hidden = far || over;
+    $("eyh2").hidden = true;
+    Tmr.up(false);
   },
   bar(n) {
     $("eybat").firstElementChild.style.width = n + "%";
@@ -214,7 +216,7 @@ const Eye = {
     if (l) l.release().catch(() => {
     });
   },
-  can: () => Snd.on && Snd.v.fx > 0 && !!Snd.cx && Snd.cx.state === "running" && !!Snd.buf.zoo && Voice.engine() !== "none" && (!window.APK || XJ.ready()),
+  can: () => Snd.on && Snd.v.fx > 0 && !!Snd.cx && Snd.cx.state === "running" && !!Snd.buf.zoo && Voice.engine() !== "none" && (!window.APK || Voice.pk() || XJ.ready()),
   // 一共两分钟左右：看远处一分钟，再闭眼听三次
   async rest(then) {
     const j = Eye.enter("rest", then), t0 = Date.now(), T = Eye.three(), FAR = 60, el_ = () => (Date.now() - t0) / 1e3;
@@ -347,15 +349,26 @@ const Eye = {
     Eye.doze();
     f();
   },
+  // 明天的影子从山坡后面冒出来
+  who() {
+    Tmr.up(true);
+    $("eyh2").hidden = false;
+    Snd.play("up", 0.4, 0.7);
+  },
   /* 今天玩够了 */
   async bye(quiet) {
     const j = Eye.enter("over", null), t0 = Date.now(), h = new Date(t0).getHours();
     Eye.show("over");
     Eye.doze();
     $("eyp").textContent = "今天玩了 ".concat(Math.max(1, Math.round(Eye.total() / 60)), " 分钟。让眼睛好好休息，").concat(h > 6 && h < 18 ? "去外面跑一跑" : "今晚早点睡", "吧！");
-    if (!quiet) {
+    Tmr.draw();
+    if (quiet) Eye.who();
+    else {
       await Eye.nap(window.APK && !XJ.ready() ? 2.5 : 0.3, j);
-      Voice.say("over", { show: false });
+      await Eye.say("over", j);
+      await Eye.nap(0.5, j);
+      Eye.who();
+      Voice.say("t_who", { show: false });
     }
     for (; ; ) {
       await Eye.nap(10, j);
@@ -446,8 +459,15 @@ const Eye = {
   },
   wire() {
     tap($("eya"), (v) => {
-      const id = { far: "r_far", over: "over" }[Eye.at];
-      if (id && !Voice.on) Voice.say(id, { show: false });
+      const s = $("eysh"), id = { far: "r_far", over: s.classList.contains("up") ? "t_who" : "" }[Eye.at];
+      if (!id || Voice.on) return;
+      if (id === "t_who") {
+        s.classList.remove("hop");
+        void s.offsetWidth;
+        s.classList.add("hop");
+        Snd.play(SPECS[Save.d.tmr.i].slice(0, 2) + "_laugh", 0.5, 1, 0.2);
+      }
+      Voice.say(id, { show: false });
     });
     $("wake").onclick = () => {
       if (G.phase !== "rest") return;
@@ -469,7 +489,7 @@ const Eye = {
   }
 };
 const R = {};
-for (const k of ["home", "isles", "map", "bag", "play"]) {
+for (const k of ["home", "isles", "map", "bag", "pet", "play"]) {
   const f = G[k];
   R[k] = k === "play" ? (L) => {
     Eye.fin = Eye.near();

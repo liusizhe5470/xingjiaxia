@@ -1,5 +1,5 @@
 "use strict";
-const G = { time: 0, ts: 1, tw: [], run: 0, ff: false, night: 0, pow: 1, dim: 1, cdim: 1, phase: "boot", pals: [], log: [], hooks: /* @__PURE__ */ new Set(), clones: null, tr: null };
+const G = { time: 0, ts: 1, tw: [], run: 0, ff: false, night: 0, pow: 1, dim: 1, cdim: 1, phase: "boot", pals: [], log: [], hooks: /* @__PURE__ */ new Set(), clones: null, mate: null, tr: null };
 const SUB = { en: ["英语", "#ff7fa8"], zh: ["识字", "#ffc73a"], ma: ["数学", "#5fd6ff"] };
 G.tween = (dur, fn, ez = "io") => new Promise((res) => {
   G.tw.push({ t: 0, dur, fn, ez: ease[ez], res });
@@ -51,11 +51,13 @@ G.sim = (dt) => {
   const h = G.hero, m = G.mon;
   if (!h.frozen) h.update(dt);
   m.update(dt);
+  if (G.mate) G.mate.update(dt);
   Props.step(dt);
   if (G.tr && G.tr.tick) G.tr.tick(dt);
   if (G.each) G.each(dt);
   for (const f of [...G.hooks]) f(dt);
   E.stepParticles(dt);
+  VX.step(dt);
   Fl.step(dt);
 };
 const heroAt = (u, c) => {
@@ -85,23 +87,44 @@ G.render = (dt) => {
     h.drawScarf(u);
     if (G.clones) G.clones.forEach((c) => heroAt(u, c));
     m.draw(u);
+    if (G.mate) G.mate.draw(u);
     Props.draw(u);
   });
+  const ST = VX.st.on && VX.st.k > 0;
   gl.viewport(0, 0, E.cv.width, E.cv.height);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (ST) gl.depthRange(0, 0.5);
   E.useLight(E.mesh);
   h.draw(E.mesh);
   h.drawScarf(E.mesh);
   if (G.clones) G.clones.forEach((c) => heroAt(E.mesh, c));
   m.draw(E.mesh);
+  if (G.mate) G.mate.draw(E.mesh);
   Props.draw(E.mesh);
-  W.draw();
-  W.drawSky();
+  if (ST) {
+    gl.depthRange(0.5, 1);
+    if (VX.st.k < 1 || VX.st.al < 1) {
+      W.draw();
+      W.drawSky();
+    }
+    VX.stage();
+    gl.depthRange(0.5, 1);
+    VX.draw(0);
+    gl.depthRange(0, 0.5);
+  } else {
+    W.draw();
+    W.drawSky();
+    VX.draw(0);
+  }
   W.drawBeams(dt);
   Props.drawGlass();
   E.drawParticles();
   m.drawGlass();
+  if (G.mate) G.mate.drawGlass();
+  VX.draw(1);
   W.drawGlassy();
+  VX.draw(2);
+  if (ST) gl.depthRange(0, 1);
   Hand.step();
 };
 const Gov = { a: 0, n: 0, step(ms) {
@@ -811,6 +834,18 @@ const FIN = {
     rays.w = 7;
     rays.a = 0.6;
     const lines = W.beam([0, 0, 0], 1, 1, [1, 0.8, 0.55], 2, { a: 0.5 });
+    if (VX.ok) {
+      const q = [h.pos[0] + h.r.x + 0.1, h.pos[1] + h.r.y + 2.2, -1];
+      Object.assign(VX.st, { on: true, k: 1, al: 1, pal: "s", at: null, c: [-0.25, 0.28], t: 0, v: 1.3 });
+      Sup.light("s", true);
+      lines.a = 0;
+      Snd.play("supch", 0.8, 1.25);
+      VX.add("rays", { p: q, s: 2.4, s2: 6.4, life: 0.62, pal: "s", z: -0.6, rot: 0.3, vr: 0.8, glow: 1.2 });
+      VX.add("circle", { p: q, s: 1.2, s2: 4.6, life: 0.62, pal: "s", z: -0.5, vr: 1.6 });
+      VX.add("wave", { p: q, s: 0.4, s2: 6.4, life: 0.5, pal: "s", z: 0.4 });
+      VX.add("glint", { p: q, s: 1.4, s2: 5, life: 0.4, pal: "s", z: 1.2 });
+      Sup.suck("s", () => q, 0.25, 40);
+    }
     G.ts = 0.32;
     UI.banner("流星拳！", 1.1);
     const big = { a: 0 };
@@ -834,7 +869,15 @@ const FIN = {
     Cam.to({ eye: [0.6, 1.9, 10.2], tgt: [1, 2.1, 0], fov: 0.62 }, 0.34, "out");
     Snd.play("beam", 1, 0.7);
     Snd.play("meteor", 1, 0.7);
-    await G.tween(0.4, (k) => {
+    if (VX.ok) {
+      VX.st.at = [m.pos[0], 2.2, 0];
+      const f = await Sup.fly({ p: h.at("wrR", 0, -0.3, 0), r: [0, 0, 0], s: 1 }, "s", (k) => {
+        h.pos[0] = lerp(a[0], b[0], k) - h.r.x;
+        h.pos[1] = lerp(a[1], b[1], k) - h.r.y;
+        return h.at("wrR", 0, -0.3, 0);
+      }, 0.46, { big: 1 });
+      f.end();
+    } else await G.tween(0.4, (k) => {
       h.pos[0] = lerp(a[0], b[0], k) - h.r.x;
       h.pos[1] = lerp(a[1], b[1], k) - h.r.y;
       const p = h.at("wrR", 0, -0.3, 0);
@@ -873,6 +916,18 @@ const FIN = {
     Cam.shake(0.9);
     Cam.to({ eye: [-0.2, 1.5, 12.6], tgt: [1.6, 4, 0], fov: 0.66 }, 0.9);
     let n = 0;
+    if (VX.ok) {
+      Object.assign(VX.st, { on: true, k: 1, al: 0, pal: "a", at: [m.pos[0], 3, 0], t: 0, v: 1 });
+      G.tween(0.4, (k) => {
+        if (VX.st.on) VX.st.al = 0.82 * k;
+      });
+      Sup.light("a", true);
+      VX.add("circle", { flat: 1, p: [m.pos[0], 0.05, 0], s: 0.6, s2: 4.2, life: 2.5, pal: "a", vr: 3 });
+      for (let i = 0; i < 7; i++) VX.rib({ life: 2.5, pal: "a", wet: 0, sd: i * 1.7, a: 1, k: 1.2, sp: 2.6, w: (u) => (0.2 + 0.26 * u) * Math.sin(u * Math.PI), f: (u, s) => {
+        const y = u * 5.8, z = u * (3.2 + i % 3) + s * (7 + i % 2 * 2) + i * 0.9, r = 0.55 + 1.75 * u + i % 3 * 0.16;
+        return [t.p[0] + Math.cos(z) * r, 0.12 + y, Math.sin(z) * r];
+      }, fade: (k) => Math.min(1, k * 8) * Math.min(1, (1 - k) * 6) });
+    }
     await G.tween(2.1, (k) => {
       m.pos[1] = 4.6 * smooth(0, 0.8, k);
       m.r.ry = k * 40;
@@ -900,7 +955,7 @@ const FIN = {
     m.pos[1] = 0;
     m.r.rz = 0;
     h.stop();
-    await G.knock(true);
+    await G.knock(true, "a");
   },
   /* 伙伴大冲锋：快点哨子，所有伙伴一起冲 */
   async pals() {
@@ -989,16 +1044,29 @@ const FIN = {
     await G.knock(true);
   }
 };
-G.knock = async (up) => {
-  const h = G.hero, m = G.mon, p = m.sp.belly(m);
-  Cam.shake(1.6);
-  FX.flash(p, 5.5);
-  FX.ring(p, 6);
-  FX.ring(p, 3.6, [1, 0.5, 0.3], 0.7);
-  FX.sparks(p, 70, { v1: 12, s: 1.5 });
-  FX.stars(p, 34, { v: 8, s: 1.6 });
-  FX.puff([p[0], 0.1, p[2]], 22, { v: 5, s: 1.6 });
-  FX.light(p, [5, 3.4, 1.7], 0.9);
+G.knock = async (up, e = "s") => {
+  const h = G.hero, m = G.mon, p = m.sp.belly(m), vx = VX.ok;
+  if (vx) {
+    VX.add("glint", { p, s: 2.6, s2: 4, life: 0.12, pal: e, z: 2 });
+    m.flash = [1, 0.95, 0.8, 0.95];
+    VX.st.at = p;
+    Sup.boom(e, 0.92);
+    await Sup.stop(E.soft ? 0.09 : 0.16);
+    VX.st.on = false;
+    VX.st.k = 0;
+    Sup.light(e, false);
+    Sup.burst(p, e, 1.3);
+    FX.stars(p, 26, { v: 8, s: 1.6 });
+  } else {
+    Cam.shake(1.6);
+    FX.flash(p, 5.5);
+    FX.ring(p, 6);
+    FX.ring(p, 3.6, [1, 0.5, 0.3], 0.7);
+    FX.sparks(p, 70, { v1: 12, s: 1.5 });
+    FX.stars(p, 34, { v: 8, s: 1.6 });
+    FX.puff([p[0], 0.1, p[2]], 22, { v: 5, s: 1.6 });
+    FX.light(p, [5, 3.4, 1.7], 0.9);
+  }
   m.flash = [1, 0.82, 0.55, 0.8];
   G.tween(0.3, (k) => {
     m.flash = [1, 0.82, 0.55, 0.8 * (1 - k)];
@@ -1237,15 +1305,28 @@ G.plan = (L) => {
 };
 const MUS = { wala: "battle", dong: "snow", hong: "lava", bobo: "night" }, songOf = (L) => L.rg ? PLACE[L.rg] : MUS[L.mon] || "battle";
 G.weak = /* @__PURE__ */ new Set();
+const S_on = () => Save.d.set.on !== false;
+const near3 = (w, A) => {
+  const K = /* @__PURE__ */ new Set();
+  return A.filter((t) => {
+    const k = Pack.ix[Pack.id(w, t)];
+    if (!k || K.has(k)) return true;
+    if (K.size > 2) return false;
+    K.add(k);
+    return true;
+  });
+};
 const poolOf = (L) => {
   const w = L.w, now = Day.now(), sc = (t) => {
     const m = Learn.mem[t];
     return (m ? m.bad * 2 - Math.min(6, m.streak) * 0.3 + (m.d ? Math.min(2, (now - m.d) * 0.3) : 0.5) : 0.8) + Math.random() * 0.7;
-  }, top = (L_, n) => L_.map((t) => [sc(t), t]).sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => x[1]), own = top(Save.d.own[w].filter((t) => !L.it.includes(t)), 10);
-  return { own, old: top(learned(w).filter((t) => !L.it.includes(t) && !own.includes(t)), 10) };
+  }, top = (L_, n) => L_.map((t) => [sc(t), t]).sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => x[1]), own = top(Save.d.own[w].filter((t) => !L.it.includes(t)), 10), old = top(learned(w).filter((t) => !L.it.includes(t) && !own.includes(t)), 10), N = near3(w, [...own, ...old]);
+  return { own: own.filter((t) => N.includes(t)), old: old.filter((t) => N.includes(t)) };
 };
 const foesOf = (L) => L.gang || (L.gang = L.ch ? shuffle(SPECS.filter((k, i) => k !== L.mon && i < ((L.cp || 0) < 3 ? 4 : (L.cp || 0) < 6 ? 6 : 8))).slice(0, L.ch) : []);
 G.play = async (L) => {
+  Tmr.swap(L);
+  Tmr.w = L.w;
   const key = L.mon;
   G.clean();
   G.phase = "load";
@@ -1255,11 +1336,13 @@ G.play = async (L) => {
   G.weak.clear();
   const r0 = G.run;
   L.pool = poolOf(L);
-  const pics = [...L.it, ...L.pool.own, ...L.pool.old], gang = foesOf(L);
-  if (!Mons.ok[key] || !Xf.ready(L.w) || !Pic.ready(L.w, pics) || !gang.every((k) => Mons.ok[k]) || PLACE[L.rg] && !W.has(PLACE[L.rg])) {
+  Mic.probe();
+  const pics = [...L.it, ...L.pool.own, ...L.pool.old], gang = foesOf(L).concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, L.it) : [];
+  Pack.take(Pack.of(L.w, [...L.pool.own, ...L.pool.old]));
+  if (!Pack.all(vk) || !Mons.ok[key] || !Xf.ready(L.w) || !Pic.ready(L.w, pics) || !gang.every((k) => Mons.ok[k]) || PLACE[L.rg] && !W.has(PLACE[L.rg])) {
     $("busy").hidden = false;
     $("busy").textContent = "怪兽正在赶来…";
-    const ok = (await Promise.all([Mons.get(key), Xf.get(L.w), Pic.need(L.w, pics), ...gang.map(Mons.get), ...PLACE[L.rg] ? [W.need(PLACE[L.rg])] : []])).every(Boolean);
+    const ok = (await Promise.all([Mons.get(key), Xf.get(L.w), Pic.need(L.w, pics), Pack.take(vk).then(() => true), ...gang.map(Mons.get), ...PLACE[L.rg] ? [W.need(PLACE[L.rg])] : []])).every(Boolean);
     if (G.run !== r0) return;
     if (!ok) {
       $("busy").textContent = "网络不太好，没有加载出来。";
@@ -1296,6 +1379,12 @@ G.play = async (L) => {
   UI.bars(true);
   UI.skip(true);
   await ENTER[key](m);
+  if (L.tmr) {
+    L.tmr = 0;
+    Tmr.use();
+    await say("t_it");
+  }
+  Tmr.new_ = true;
   await landHero();
   UI.skip(false);
   UI.bars(false);
@@ -1353,7 +1442,11 @@ G.finale = async (L) => {
   if (L.rev) {
     f = L.cp > 2 ? pick(S.length ? S : ["star", "wind", "pals"]) : ["star", "wind", "pals"][L.ch];
     await say("b_super", { min: 1 });
-  } else if (S.length) f = await G.pickFin(["fist", ...S]);
+  } else if (S.length || Pet.mate()) {
+    const F = Pet.mate() ? ["mate", ...S] : [...S];
+    if (F.length < 4) F.push("fist");
+    f = await G.pickFin(F);
+  }
   if (f !== "fist") return FIN[f]();
   await Beat.combo();
   h.ft.angry = 0.6;
@@ -1375,12 +1468,18 @@ const tidy = () => Props.list.forEach((q) => {
 });
 G.pickFin = async (F) => {
   Cam.to(BAT, 0.7);
-  const e = G.sub === "en", L = [["fist", "hand", "连环拳", "Punch", 3], ["star", "star", "流星拳", "Star", 0], ["wind", "wind", "龙卷风", "Tornado", 1], ["pals", "whistle", "大冲锋", "Charge", 2]].filter((x) => F.includes(x[0])).map(([v, p, t, u, c]) => {
+  const e = G.sub === "en", L = [["mate", "", "", "", 4], ["fist", "hand", "连环拳", "Punch", 3], ["star", "star", "流星拳", "Star", 0], ["wind", "wind", "龙卷风", "Tornado", 1], ["pals", "whistle", "大冲锋", "Charge", 2]].filter((x) => F.includes(x[0])).map(([v, p, t, u, c]) => {
     const b2 = el("button", "fin f" + c);
     b2._v = v;
-    b2.append(v === "fist" ? icon("i-fist") : picEl(p), el("b", "", e ? u : t));
+    if (v === "mate") {
+      const k = Pet.mate(), i = el("img");
+      i.src = Pet.face(k);
+      i.alt = "";
+      b2.append(i, el("b", "", Pet.name(k)));
+    } else b2.append(v === "fist" ? icon("i-fist") : picEl(p), el("b", "", e ? u : t));
     return b2;
   });
+  if (L.length > 3) L.forEach((b2) => b2.classList.add("q4"));
   Tray.set(...L);
   say("b_super");
   const b = await Tray.choose(L, () => Hand.at(pick(L)));
@@ -1416,6 +1515,8 @@ G.use = (k, rg) => {
   W.theme(PLACE[rg] || G.mon.sp.theme);
 };
 G.clean = (kv) => {
+  Sup.clean();
+  Tale.leave();
   if (Cloud.pending) {
     Cloud.pending = false;
     Save.build();
@@ -1430,8 +1531,12 @@ G.clean = (kv) => {
   G.dim = E.env.dim = 1;
   G.cdim = E.env.cdim = 1;
   G.clones = null;
+  G.mate = null;
+  W.bare = false;
   G.sh = null;
   G.pals = [];
+  Shout.end();
+  document.body.classList.remove("petp");
   Cam.tw = null;
   Cam.sh = 0;
   FX.onBoom = null;
@@ -1490,6 +1595,7 @@ G.home = () => {
   G.sub = null;
   page("title");
   bagN($("tbag"));
+  Shout.card();
   Rank.wear();
   G.night = E.env.night = 0.16;
   G.pow = E.env.pow = 0.85;
@@ -1524,14 +1630,22 @@ G.home = () => {
 G.start = async () => {
   if (G.phase !== "title") return;
   G.clean();
+  G.cover = false;
+  Title.hide();
   document.body.classList.remove("ti");
   $("title").classList.add("off");
+  $("tmic").hidden = true;
   G.phase = "battle";
+  Mic.probe();
   if (G.seen) return G.isles();
   G.seen = 1;
   UI.skip(true);
   await G.transform();
   UI.skip(false);
+  if (!Save.d.tale) {
+    UI.white(0.8, 0.5);
+    await Tale.intro();
+  }
   UI.white(0.8, 0.5);
   G.isles();
 };
@@ -1660,7 +1774,7 @@ const wireUI = () => {
       if (document.fullscreenElement) await document.exitFullscreen();
       else {
         await document.documentElement.requestFullscreen({ navigationUI: "hide" });
-        if (Voice.ct && Voice.mode !== "device") toast("全屏时会改用平板自带的声音。想听自然的声音，请退出全屏玩。", 7);
+        if (Voice.ct && Voice.mode !== "device" && !Voice.pk()) toast("全屏时会改用平板自带的声音。想听自然的声音，请退出全屏玩。", 7);
         try {
           await screen.orientation.lock("landscape");
         } catch (x) {
@@ -1743,6 +1857,17 @@ const wireUI = () => {
       if (G.run === r && G.phase === "bag") h.play(HA.hero, { hold: true });
     });
   });
+  $("mpet").onclick = () => {
+    if (G.phase !== "map") return;
+    Snd.init();
+    Snd.play("ok", 0.6);
+    G.pet(G.sub);
+  };
+  $("pback").onclick = () => {
+    if (G.phase !== "pet") return;
+    Snd.play("tap");
+    G.map(G.sub, G.mapCh);
+  };
   $("mrev").onclick = () => {
     if (G.phase !== "map") return;
     G.phase = "go";
@@ -1752,6 +1877,9 @@ const wireUI = () => {
   addEventListener("resize", () => {
     if (G.phase === "map") G.map(G.sub, G.mapCh);
     if (G.phase === "bag") setTimeout(Shelf.cam, 60);
+    if (G.phase === "pet" && G.mon) setTimeout(() => {
+      if (G.phase === "pet") Cam.to(Pet.cam(Pet.SIZE[Pet.lv(G.mon.key)]), 0);
+    }, 60);
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
@@ -1850,7 +1978,7 @@ const Par = {
   },
   fill() {
     const d = Save.d, S = d.set;
-    Par.seg("s-mode", window.APK ? [["auto", "平板自带的声音"], ["off", "不朗读"]] : [["auto", "设备自带的声音"], ["off", "不朗读"]], () => S.mode, (v) => {
+    Par.seg("s-mode", window.APK ? [["auto", "配好的声音"], ["device", "平板自带的声音"], ["off", "不朗读"]] : [["auto", "配好的声音"], ["device", "设备自带的声音"], ["off", "不朗读"]], () => S.mode, (v) => {
       S.mode = Voice.mode = v;
       Voice.denied = false;
       Voice.cool = 0;
@@ -1858,8 +1986,9 @@ const Par = {
     Par.seg("s-tone", [["airy", "轻快"], ["buttery", "温暖"], ["glassy", "清亮"], ["rounded", "圆润"]], () => S.tone, (v) => {
       S.tone = Voice.tone = v;
     });
-    $("tonerow").hidden = !Voice.ct || S.mode === "device" || S.mode === "off";
+    $("tonerow").hidden = !Voice.ct || S.mode !== "host_";
     $("vnow").textContent = Voice.state();
+    $("tset").hidden = !window.APK || S.mode !== "device";
     Vol.fill();
     Par.seg("s-quiet", [[true, "开"], [false, "关"]], () => S.quiet, (v) => {
       S.quiet = v;
@@ -1869,12 +1998,14 @@ const Par = {
       S.all = v;
     });
     Eye.fill();
+    Shout.fill();
     Rec.draw();
   },
   open() {
     Voice.stop();
     Hand.off();
     Play.flush();
+    Mic.close();
     G.frozen = true;
     $("clrm").textContent = $("tmsg").textContent = $("recm").textContent = "";
     Dash.pick = null;
@@ -1889,6 +2020,7 @@ const Par = {
     Rec.close();
     Save.put();
     const p = G.phase;
+    if (Shout.live) Mic.open();
     if (Dash.moved) {
       Dash.moved = false;
       if (p !== "boot") G.home();
@@ -1911,12 +2043,12 @@ const Par = {
       Voice.last = "none";
       Voice.cool = 0;
       await Voice.say(id, { show: false });
-      $("tmsg").textContent = { device: "刚才用的是设备自带的声音。", rec: "刚才放的是您的录音。", pack: "刚才放的是语音包。", none: window.APK ? "没有播放出来。这台平板可能还没有朗读声音，点“换朗读声音”看看。" : "没有播放出来，请换一种声音再试。" }[Voice.last];
+      $("tmsg").textContent = { device: "刚才用的是设备自带的声音。", rec: "刚才放的是您的录音。", pack: "刚才放的是配好的声音。", none: window.APK ? "没有播放出来。这台平板可能还没有朗读声音，点“换朗读声音”看看。" : "没有播放出来，请换一种声音再试。" }[Voice.last];
       $("vnow").textContent = Voice.state();
     };
     $("tzh").onclick = () => t("test");
     $("ten").onclick = () => t("testen");
-    $("tset").hidden = !window.APK;
+    $("tset").hidden = true;
     $("tset").onclick = () => {
       if (!XJ.settings()) $("tmsg").textContent = "请到平板的“设置”里搜索“文字转语音”，换一个声音。";
     };

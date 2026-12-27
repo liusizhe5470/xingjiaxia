@@ -179,6 +179,14 @@ const seqOf = (t) => {
   const n = val(t);
   return n % 10 === 0 && n > 10 ? n > 50 ? Array.from({ length: 5 }, (_, i) => n - 40 + i * 10) : [10, 20, 30, 40, 50] : Array.from({ length: 5 }, (_, i) => Math.max(1, n - 2) + i);
 };
+LINES.m_win = "更大！";
+for (const t of new Set(WORLD.ma.it.flat())) {
+  const k = kind(t), r = readT(t);
+  if (k === "clk") LINES["K" + t] = "它最怕".concat(r, "！找出").concat(r, "的钟！");
+  else if (k === "shp") LINES["K" + t] = "它最怕".concat(r, "！找出").concat(r, "！");
+  else if (k !== "num") LINES["K" + val(t)] = "它头上是".concat(zhNum(val(t)), "，选算出来是").concat(zhNum(val(t)), "的武器！");
+  if (k === "num" || k === "pat") LINES["F" + t] = seqT(seqOf(t).map(String), "接住");
+}
 const boardArt = (key, txt) => {
   const c = document.createElement("canvas");
   c.width = 640;
@@ -617,7 +625,7 @@ Object.assign(Beat, {
     Snd.play("ok", 0.8);
     const id = String(o.a);
     if (ISLE[id] === "ma") Learn.mark("ma", id, id, miss, aid && !miss ? 0 : 1);
-    await say("".concat(zhNum(o.a), "比").concat(zhNum(o.b), "大！"), { min: 1 });
+    await say(["n" + o.a, "m_win"], { min: 1 });
     Tray.off();
     await bolts(3);
     return { t: id, sub: "ma", latin: 1 };
@@ -695,7 +703,7 @@ Object.assign(Beat, {
       const id = String(v);
       if ((o.it || []).includes(id)) Learn.mark("ma", id, id, miss > 1 ? 1 : 0, aid ? 0 : 1);
     }
-    await say(S.map((v) => zhNum(v)).join("，") + "！", { min: 1 });
+    await say(S.map((v) => "n" + v), { min: 1 });
     Tray.off();
     await bolts(3);
     return { t: String(S[S.length - 1]), sub: "ma", latin: 1 };

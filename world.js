@@ -146,7 +146,7 @@ W.drawGlassy = () => {
       for (const q of ST) {
         const y = q.p[1] - q.s, k = clamp(1 - y * 0.22) * q.a;
         if (q.nosh || k < 0.05) continue;
-        const z = q.s * (1.05 + Math.max(0, y) * 0.12);
+        const z = q.s * Props.z(q) * (1.05 + Math.max(0, y) * 0.12);
         M4.trs(m, q.p[0], 0.03, q.p[2], -Math.PI / 2, 0, 0, z * q.w, z * 0.42, 1);
         gl.uniformMatrix4fv(u.uM, false, m);
         gl.uniform1f(u.uA, k * 0.8);
@@ -156,8 +156,8 @@ W.drawGlassy = () => {
     for (const [, q] of all) {
       gl.bindTexture(gl.TEXTURE_2D, q.tex);
       if (q.set === "stk") {
-        const k = clamp(q.sq, -0.4, 0.5);
-        M4.trs(m, q.p[0], q.p[1], q.p[2], q.r[0], q.r[1], q.r[2], q.w * q.s * (1 - k * 0.5) * (q.fx || 1), q.s * (1 + k), 1);
+        const k = clamp(q.sq, -0.4, 0.5), z = Props.z(q);
+        M4.trs(m, q.p[0], q.p[1] + q.s * (z - 1), q.p[2], q.r[0], q.r[1], q.r[2], q.w * q.s * z * (1 - k * 0.5) * (q.fx || 1), q.s * z * (1 + k), 1);
         gl.uniform4fv(u.uF, q.f || [1, 1, 1, 0]);
         gl.uniform1f(u.uA, q.a);
       } else {
@@ -178,8 +178,8 @@ W.drawGlassy = () => {
       gl.uniform1f(u.uT2, E.time);
       gl.uniform3fv(u.uK, t.c || [0.62, 0.86, 1]);
       for (const [k, a] of [[0.72, 0.8], [1, 1]]) {
-        gl.uniform4f(u.uC, t.p[0], t.p[1], t.p[2], t.r * k);
-        gl.uniform1f(u.uH, t.h);
+        gl.uniform4f(u.uC, t.p[0], t.p[1], t.p[2], t.r * k * E.big);
+        gl.uniform1f(u.uH, t.h * (0.6 + 0.4 * E.big));
         gl.uniform1f(u.uA, t.a * a);
         for (let r = 0; r < 12; r++) gl.drawArrays(gl.TRIANGLE_STRIP, r * 66, 66);
       }
@@ -688,8 +688,11 @@ W.draw = () => {
   E.useLight(u);
   sky(u);
   gl.uniform4fv(u["uWv[0]"], W.waves.flatMap((w) => w.slice(0, 4)));
-  gl.bindVertexArray(bx.va);
-  gl.drawElementsInstanced(gl.TRIANGLES, W.ni, gl.UNSIGNED_SHORT, 0, bx.n);
+  const bare = W.bare && land;
+  if (!bare) {
+    gl.bindVertexArray(bx.va);
+    gl.drawElementsInstanced(gl.TRIANGLES, W.ni, gl.UNSIGNED_SHORT, 0, bx.n);
+  }
   u = W.pGnd;
   E.useLight(u);
   sky(u);
@@ -744,7 +747,7 @@ W.draw = () => {
   gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(W.vq);
   gl.activeTexture(gl.TEXTURE0);
-  for (const s of W.signs) {
+  if (!bare) for (const s of W.signs) {
     const fl = s.on < 1 && s.on > 0 ? Math.sin(E.time * 60) > -0.2 ? s.on : 0.1 : s.on;
     M4.trs(m, s.p[0], s.p[1], s.p[2] + 0.012, 0, s.ry, 0, s.w, s.h, 1);
     const live = s.tex && s.target;

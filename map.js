@@ -1,12 +1,13 @@
 "use strict";
-const SKYS = ["sky_day.webp", "sky.webp", "sky_lava.webp", "sky_farm.webp", "sky_farm.webp", "sky_farm.webp", "sky_sea.webp", "sky_sea.webp", "sky_sea.webp"], PAGES = ["isle", "map", "bag", "loot", "card", "rest"];
+const SKYS = ["sky_day.webp", "sky.webp", "sky_lava.webp", "sky_farm.webp", "sky_farm.webp", "sky_farm.webp", "sky_sea.webp", "sky_sea.webp", "sky_sea.webp"], PAGES = ["isle", "map", "bag", "loot", "card", "rest", "pet", "tale"];
 const page = (id) => {
   PAGES.forEach((k) => {
     $(k).hidden = k !== id;
   });
   if (id !== "loot") $("lot").innerHTML = "";
   $("title").classList.toggle("off", id !== "title");
-  G.cover = id === "isle" || id === "map" || id === "rest";
+  G.cover = id === "title" || id === "isle" || id === "map" || id === "rest" || id === "tale";
+  id === "title" ? Title.show() : Title.hide();
 };
 const openTo = (w) => Save.d.set.all ? NLV : Math.min(NLV, Save.d.prog[w] + 1);
 const learned = (w) => [...new Set(WORLD[w].it.slice(0, Save.d.prog[w]).flat())];
@@ -59,7 +60,7 @@ const bagN = (b) => {
   if (n && !d) b.append(el("em", "sf-dot"));
   else if (!n && d) d.remove();
 };
-const NP = [[[11, 60], [30, 37], [50, 61], [70, 37], [89, 58]], [[27, 82], [70, 69], [30, 54], [70, 40], [40, 25]]];
+const NP = [[[11, 71], [30, 51], [50, 72], [70, 51], [89, 69]], [[27, 82], [70, 69], [30, 54], [70, 40], [40, 25]]];
 const DECO = [[], [["barn", 7, 84, 20], ["tree", 95, 78, 20], ["sunflower", 88, 92, 13], ["tractor", 19, 95, 12], ["wheat", 97, 95, 12], ["tree", 3, 30, 14]], [["coral", 6, 86, 18], ["weed", 95, 78, 22], ["octo", 90, 93, 13], ["shell", 18, 96, 9], ["turtle", 5, 34, 12], ["tropic", 96, 30, 9]]];
 G.map = (w, ch, kv) => {
   G.clean(kv);
@@ -79,6 +80,8 @@ G.map = (w, ch, kv) => {
   $("mnext").disabled = ch === NCP - 1;
   bagN($("mbag"));
   $("mrev").hidden = learned(w).length < 3;
+  Pet.btn($("mpet"), w);
+  Pet.tell(w);
   {
     const dc = $("mdc");
     dc.replaceChildren(...DECO[rg].map(([n, x, y, z], i) => {
@@ -120,16 +123,18 @@ G.map = (w, ch, kv) => {
   }
   box.append(S);
   P.forEach(([x, y], j) => {
-    const i = ch * 5 + j, L = level(w, i), lk = i >= o, b = el("button", "nd" + (lk ? " lk" : "") + (i === now && !lk ? " nw" : "") + (L.rev ? " bs" : ""));
+    const i = ch * 5 + j, L = i === now ? Tmr.swap(level(w, i), 1) : level(w, i), lk = i >= o, b = el("button", "nd" + (lk ? " lk" : "") + (i === now && !lk ? " nw" : "") + (L.rev ? " bs" : ""));
     b.style.left = x + "%";
     b.style.top = y + "%";
     b.style.setProperty("--j", j * 0.07 + "s");
     const top = el("span", "nt");
     b.append(picEl("isle_n", "ni"), top);
     if (L.rev) {
-      const im = el("img", "nm2");
-      im.src = "mon".concat(SPEC[L.mon].id + 1, ".webp");
-      im.alt = "";
+      const im = L.tmr ? Tmr.pic(13, 13) : el("img", "nm2");
+      if (!L.tmr) {
+        im.src = "mon".concat(SPEC[L.mon].id + 1, ".webp");
+        im.alt = "";
+      } else im.className = "nsh in";
       top.append(im, picEl("crown", "ncr"));
     } else if (L.tp === "mix") top.append(picEl("d_puzzle", "nbig"));
     else if (L.tp === "sent") top.append(picEl(w === "ma" ? "d_target" : "d_loco", "nbig"));
@@ -151,6 +156,10 @@ G.map = (w, ch, kv) => {
       b.append(st);
     }
     if (lk) b.append(picEl("lock", "nlk"));
+    if (L.tmr && !lk && !L.rev) {
+      b.classList.add("tm");
+      b.append(Tmr.pic(7.8, 8.6));
+    }
     if (i === now && !lk) {
       const f = el("img", "nh");
       f.src = "hface.webp";
@@ -175,10 +184,11 @@ G.map = (w, ch, kv) => {
     };
     box.append(b);
   });
-  const nx = level(w, now);
+  const nx = Tmr.swap(level(w, now), 1);
   Snd.music("title");
   Snd.need(songOf(nx));
   Xf.get(w).then(() => Mons.get(nx.mon));
+  Pack.take(Pack.of(w, chIt(w, ch)));
   if (PLACE[rg]) {
     Pic.need(w, chIt(w, ch));
     W.need(PLACE[rg]);
@@ -278,10 +288,11 @@ G.loot = async (L) => {
 };
 const CARDTX = { wala: "嘴巴最大。以前乱吃招牌上的字，现在改吃苹果了。", dong: "最怕热。以前到处吹冷风，现在天天请大家吃冰棍。", hong: "脾气最急。以前头顶冒火，现在头顶开满了花。", bobo: "会飞，也会吐泡泡。以前爱喷墨汁，现在给大家吹泡泡。" };
 G.reward = async (L, miss) => {
-  const key = L.mon, s = SPEC[key], S = Save.d, w = L.w, st = miss <= 2 ? 3 : miss <= 6 ? 2 : 1;
+  const key = L.mon, s = SPEC[key], S = Save.d, w = L.w, st = miss <= 2 ? 3 : miss <= 6 ? 2 : 1, c0 = City.done(w);
   if (!L.daily) Save.pass(w, L.i, st);
   Play.flush();
-  const got = await G.loot(L);
+  const got = await G.loot(L), c1 = City.done(w);
+  if (c1 > c0) await Tale.back(w, c0, c1, key);
   Cloud.touch(2500);
   G.phase = "card";
   page("card");
@@ -318,6 +329,18 @@ G.reward = async (L, miss) => {
       Snd.play("ok", 0.6);
       G.mapCh = L.daily ? void 0 : Math.min(NLV - 1, L.i + 1) / 5 | 0;
       G.bag(w, "map");
+    };
+  }
+  {
+    const b = $("cpet");
+    Pet.btn(b, w);
+    if (Pet.ate(key, w)) b.hidden = true;
+    else b.querySelector("img").src = Pet.face(key);
+    b.onclick = () => {
+      if (G.phase !== "card") return;
+      Snd.play("ok", 0.6);
+      G.mapCh = L.daily ? void 0 : Math.min(NLV - 1, L.i + 1) / 5 | 0;
+      G.pet(w, key);
     };
   }
   $("agb").textContent = L.daily ? "再复习一次" : "下一关";

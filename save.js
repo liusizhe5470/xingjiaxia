@@ -53,7 +53,7 @@ const LV = {
     if (h.length > 80) h.splice(1, 1);
   }
 };
-const blank = (ep) => ({ v: 3, mv: 2, ep: ep || 0, prog: { zh: 0, en: 0, ma: 0 }, star: { zh: [], en: [], ma: [] }, own: { zh: [], en: [], ma: [] }, sup: [], mem: {}, stat: { en: [0, 0], zh: [0, 0], ma: [0, 0] }, wins: 0, cnt: Array(NMON).fill(0), log: {}, pre: {}, look: [] });
+const blank = (ep) => ({ v: 3, mv: 2, ep: ep || 0, prog: { zh: 0, en: 0, ma: 0 }, star: { zh: [], en: [], ma: [] }, own: { zh: [], en: [], ma: [] }, sup: [], mem: {}, stat: { en: [0, 0], zh: [0, 0], ma: [0, 0] }, wins: 0, cnt: Array(NMON).fill(0), log: {}, pre: {}, look: [], fed: Array(NMON).fill(0), ate: {}, pal: null, tale: 0, tmr: null });
 const newDay = () => ({ t: 0, lv: 0, q: [0, 0, 0, 0, 0, 0], ck: [0, 0], p: [0, 0, 0, 0, 0, 0] });
 const MK = ["n", "streak", "bad", "e", "o", "q", "g", "d", "f", "l"], packM = (M) => {
   const r = {};
@@ -122,6 +122,13 @@ const Save = {
     }
     for (const f of s.sup || []) if (SUPS.includes(f) && !d.sup.includes(f)) d.sup.push(f);
     for (const x of s.look || []) if (!d.look.includes(x)) d.look.push(x);
+    (s.fed || []).forEach((n, i) => {
+      if (i < NMON) d.fed[i] += +n || 0;
+    });
+    for (const k in s.ate || {}) d.ate[k] = Math.max(d.ate[k] || 0, +s.ate[k] || 0);
+    if (s.tale) d.tale = 1;
+    if (s.tmr && +s.tmr.d >= (d.tmr ? d.tmr.d : 0)) d.tmr = { i: clamp(+s.tmr.i | 0, 0, NMON - 1), d: +s.tmr.d, u: Math.max(+s.tmr.u || 0, d.tmr && d.tmr.d === +s.tmr.d ? d.tmr.u : 0) };
+    if (s.pal && +s.pal.t > (d.pal ? d.pal.t : 0)) d.pal = { i: clamp(+s.pal.i | 0, 0, NMON - 1), d: +s.pal.d || 0, t: +s.pal.t };
   },
   // 把几台设备的记录合成一份来看。同一样东西，以最近练的那次为准
   join(p, L) {
@@ -144,6 +151,10 @@ const Save = {
     const raw = Disk.json(KEY);
     Object.assign(Save.set, raw && raw.set || {}, Disk.json(KEYS) || {});
     delete Save.set.vol;
+    if (!Save.set.vp) {
+      Save.set.vp = 1;
+      if (Save.set.mode !== "off") Save.set.mode = "auto";
+    }
     if (raw && !raw.v && Save.set.mode !== "off") Save.set.mode = "auto";
     try {
       Save.kid = Save.parse(raw);
@@ -212,6 +223,16 @@ const Save = {
   gainSup(f) {
     Save.each((d) => {
       if (!d.sup.includes(f)) d.sup.push(f);
+    });
+    Save.put();
+  },
+  feed(i, w) {
+    const n = Day.now(), t = Date.now();
+    Save.each((d) => {
+      d.fed[i]++;
+      for (const k in d.ate) if (d.ate[k] < n) delete d.ate[k];
+      d.ate[i + w] = n;
+      d.pal = { i, d: n, t };
     });
     Save.put();
   },

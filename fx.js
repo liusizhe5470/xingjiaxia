@@ -8,6 +8,7 @@ const lin4 = (c) => {
 const Props = {
   list: [],
   m: new Float32Array(16),
+  z: (q) => q.pal || q.keep ? 1 : E.big,
   add(part, o = {}) {
     const q = Object.assign({ part, set: "toy", p: [0, 0, 0], r: [0, 0, 0], s: 1, sq: 0, jv: 0, t: 0 }, o);
     q.p = [...q.p];
@@ -36,8 +37,8 @@ const Props = {
       if (q.dead || q.s < 0.01 || q.glass || q.set === "stk" || depth && q.set === "glyph") continue;
       const p = E.models[q.set].part[q.part];
       if (!p) continue;
-      const k = clamp(q.sq, -0.4, 0.5), a = q.s * (1 - k * 0.5), b = q.s * (1 + k);
-      M4.trs(Props.m, q.p[0], q.p[1], q.p[2], q.r[0], q.r[1], q.r[2], a * (q.sx || 1), b * (q.sy || 1), a * (q.sx || 1));
+      const z = Props.z(q), k = clamp(q.sq, -0.4, 0.5), a = q.s * z * (1 - k * 0.5), b = q.s * z * (1 + k);
+      M4.trs(Props.m, q.p[0], q.p[1] + (q.set === "toy" ? q.s * (z - 1) * 0.8 : 0), q.p[2], q.r[0], q.r[1], q.r[2], a * (q.sx || 1), b * (q.sy || 1), a * (q.sx || 1));
       E.drawPart(u, p, Props.m, depth ? void 0 : { tint: q.tint && lin4(q.tint), flash: q.flash, mat: q.mat, emi: q.emi });
     }
   },

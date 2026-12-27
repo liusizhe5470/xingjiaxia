@@ -76,6 +76,120 @@ const Clips = {
     return b;
   }
 };
+const Pack = {
+  ix: {},
+  at: {},
+  ok: false,
+  job: null,
+  p: /* @__PURE__ */ new Map(),
+  b: /* @__PURE__ */ new Map(),
+  load() {
+    return Pack.job || (Pack.job = grab("v/ix.json").then((a) => {
+      const j = JSON.parse(new TextDecoder().decode(new Uint8Array(a)));
+      for (const k in j) {
+        let o = 0;
+        for (const [n, ...L] of j[k]) {
+          for (const id of L) {
+            Pack.ix[id] = k;
+            Pack.at[id] = [o, o + n];
+          }
+          o += n;
+        }
+      }
+      return Pack.ok = true;
+    }).catch(() => {
+      Pack.job = null;
+      return false;
+    }));
+  },
+  has: (id) => Pack.ix[id] !== void 0,
+  // 一包就是一段接一段的声音，哪句在哪一段记在目录里。最近用到的留着，太久没用的扔掉
+  file(k) {
+    let q = Pack.p.get(k);
+    if (q) Pack.p.delete(k);
+    else q = grab("v/".concat(k, ".mp3")).then((a) => {
+      Pack.done.add(k);
+      return a;
+    }).catch(() => {
+      Pack.p.delete(k);
+      return null;
+    });
+    Pack.p.set(k, q);
+    for (const x of Pack.p.keys()) {
+      if (Pack.p.size <= 14) break;
+      if (x !== "a") {
+        Pack.p.delete(x);
+        Pack.done.delete(x);
+      }
+    }
+    return q;
+  },
+  need(ids) {
+    if (!Pack.ok) return Promise.resolve(false);
+    return Promise.all([...new Set(ids.map((i) => Pack.ix[i]).filter(Boolean))].map(Pack.file)).then((r) => r.every(Boolean));
+  },
+  // 几样东西要用到的那几包；数字岛还要带上数字
+  id: (w, t) => w === "zh" ? "c" + t : w === "en" ? "c_" + t : "q" + t,
+  of: (w, L) => [...new Set([...L.map((t) => Pack.ix[Pack.id(w, t)]), ...w === "ma" ? ["n0", ...L.map((t) => Pack.ix["n" + val(t)])] : []].filter(Boolean))],
+  take: (K) => !Pack.ok ? Promise.resolve(true) : Promise.race([Promise.all(K.map(Pack.file)), new Promise((r) => setTimeout(r, 7e3))]),
+  all: (K) => !Pack.ok || K.every((k) => Pack.done.has(k)),
+  done: /* @__PURE__ */ new Set(),
+  get(id) {
+    let q = Pack.b.get(id);
+    if (q) {
+      Pack.b.delete(id);
+      Pack.b.set(id, q);
+      return q;
+    }
+    const k = Pack.ix[id];
+    if (!k || !Snd.cx) return Promise.resolve(null);
+    q = Pack.file(k).then((a) => a ? new Promise((ok, no) => {
+      Snd.cx.decodeAudioData(a.slice(...Pack.at[id]), ok, no);
+    }) : null).then((b) => b && Pack.edge(b)).catch(() => null).then((b) => {
+      if (!b) Pack.b.delete(id);
+      return b;
+    });
+    Pack.b.set(id, q);
+    for (const x of Pack.b.keys()) {
+      if (Pack.b.size <= 44) break;
+      Pack.b.delete(x);
+    }
+    return q;
+  },
+  // 去掉头尾没有声音的一小截，一点就能听见
+  edge(b) {
+    const d = b.getChannelData(0), n = d.length, r = b.sampleRate, th = 6e-3;
+    let a = 0, z = n - 1;
+    while (a < z && Math.abs(d[a]) < th) a++;
+    while (z > a && Math.abs(d[z]) < th) z--;
+    b._a = Math.max(0, a / r - 0.02);
+    b._d = Math.min(b.duration, z / r + 0.05) - b._a;
+    b._g = 1;
+    return b;
+  }
+};
+const ALT = {
+  x_no: ["哎呀，差一点点！再试试！", "不是它哦，再找一找！"],
+  b_ko: ["哇，太厉害啦！一招打倒！", "漂亮！它最怕这个！"],
+  b_hardn: ["咦，不一样多哦，再算一算！"],
+  combo: ["它转晕啦！快快快，连着点！"],
+  got: ["哇，新武器到手啦！"],
+  friend: ["知道错了就好，我们做朋友吧！"],
+  b_super: ["能量满啦，看我的必杀技！"],
+  pt_full: ["真好吃！谢谢你！"],
+  t_lit: ["哇，又亮了一片！"],
+  "x_no~e": ["Almost! One more time!", "Not this one. Try again!"],
+  "b_ko~e": ["Wow! You did it!", "Amazing! What a hit!"],
+  "combo~e": ["Now! Tap it fast!"],
+  "got~e": ["Wow! A new weapon!"],
+  "t_lit~e": ["Look! So pretty!"]
+};
+for (const k in ALT) {
+  const e = k.endsWith("~e"), n = e ? k.slice(0, -2) : k;
+  ALT[k].forEach((t, i) => {
+    (e ? LINES_E : LINES)[n + "#" + (i + 1)] = t;
+  });
+}
 const Voice = {
   mode: "auto",
   tone: "airy",
@@ -86,7 +200,6 @@ const Voice = {
   cool: 0,
   last: "",
   src: null,
-  pack: null,
   init() {
     const s = window.speechSynthesis;
     if (s) {
@@ -197,6 +310,14 @@ const Voice = {
     Snd.duck(false);
     $("sub") && ($("sub").hidden = true);
   },
+  // 换一种说法；爸爸妈妈录过的那句不换
+  vary(id) {
+    var _a;
+    const k = G.sub === "en" && LINES_E[id] ? id + "~e" : id, A = ALT[k];
+    if (!A || !Voice.pk() || Clips.has.has(id) || Clips.has.has(k)) return id;
+    const n = A._n = (((_a = A._n) != null ? _a : Math.random() * (A.length + 1) | 0) + 1) % (A.length + 1);
+    return n ? id + "#" + n : id;
+  },
   line(id) {
     const e = G.sub === "en" && LINES_E[id];
     if (e) return { id: id + "~e", l: "en", t: e };
@@ -209,29 +330,43 @@ const Voice = {
   snd: null,
   // snd: the platform's own sound button, where it draws one
   /* 一局里只用一种声音：不会中途换 */
+  pk: () => Voice.mode === "auto" && Pack.ok,
   engine() {
     if (Voice.mode === "off") return "none";
+    if (Voice.pk()) return "pack";
     if (Voice.mode !== "device" && Voice.ct && !document.fullscreenElement && !(Voice.snd && Voice.snd.drawn && !Voice.snd.on)) return "host_";
     if (Voice.mode === "host_") return "none";
     return window.speechSynthesis && (Voice.mode === "device" || !Voice.denied) ? "device" : "none";
   },
   state() {
     const n = Clips.has.size, e = Voice.engine(), v = Voice.find("zh"), a = n ? "优先播放您录的 ".concat(n, " 句，其他的") : "现在";
-    if (window.APK) return e === "device" && XJ.ready() ? "".concat(a, "用这台平板自带的声音").concat(XJ.has("en") ? "" : "，它没有英语声音，英语会念得不准", "。觉得不自然，可以换一个声音，或者在下面录您自己的声音。") : a + "不朗读，只显示字幕。" + (Voice.mode === "off" ? "" : "这台平板还没有朗读声音，点“换朗读声音”装一个，或者在下面录您自己的声音。");
-    return a + (e === "host_" ? "" : e === "device" ? "用这台设备自带的语音".concat(v ? "（" + v.name + "）" : "", "。想要更好听的声音，可以在下面录您自己的。") : "不朗读，只显示字幕。");
+    if (e === "pack") return a + "用配好的声音：中文是女声，英语是美式男声，夸奖、加油、讲故事的语气都不一样，不用联网。";
+    if (window.APK) return e === "device" && XJ.ready() ? "".concat(a, "用这台平板自带的声音").concat(XJ.has("en") ? "" : "，它没有英语声音，英语会念得不准", "。") : a + "不朗读，只显示字幕。";
+    return a + (e === "host_" ? "" : e === "device" ? "用这台设备自带的语音".concat(v ? "（" + v.name + "）" : "", "。") : "不朗读，只显示字幕。");
   },
+  // 这一句的声音：爸爸妈妈录的，或者配好的
+  clip(s) {
+    return Clips.has.has(s.id) ? Clips.get(s.id).then((b) => {
+      if (b) b._k = "rec";
+      return b;
+    }) : Voice.pk() && Pack.has(s.id) ? Pack.get(s.id).then((b) => {
+      if (b) b._k = "pack";
+      return b;
+    }) : Promise.resolve(null);
+  },
+  mine: (s) => Clips.has.has(s.id) || Voice.pk() && Pack.has(s.id),
   // say one or more lines by id. o.soft: skip it when something is already being said
   async say(ids, o = {}) {
     var _a;
     ids = [].concat(ids);
     if (G.ff) return;
     if (o.soft && Voice.on) return;
-    if (o.extra && Voice.engine() === "host_" && !ids.every((i) => Clips.has.has(i) || Voice.pack && Voice.pack.m[i])) {
+    if (o.extra && Voice.engine() === "host_" && !ids.every((i) => Clips.has.has(i))) {
       await pause(o.min || 0.3);
       return;
     }
     Voice.stop();
-    const id = Voice.id, L = ids.map(Voice.line);
+    const id = Voice.id, L = ids.map((i) => Voice.line(Voice.vary(i)));
     Voice.wait(id);
     const est = Math.min(3.2, 0.5 + L.reduce((a, s) => a + s.t.length * (s.l === "zh" ? 0.17 : 0.065), 0));
     if (o.show !== false && !o.soft) Voice.sub(L.map((s) => s.t).join(" "));
@@ -247,31 +382,25 @@ const Voice = {
       Voice.done = r;
     }), here = () => id === Voice.id;
     const run = async () => {
-      if (Voice.mode !== "device" && !Voice.ct) await Voice.ctReady;
+      if (Voice.mode !== "device" && !Voice.pk() && !Voice.ct) await Voice.ctReady;
+      const Q = L.map((s, i) => i < 3 && Voice.mine(s) ? Voice.clip(s) : null);
       for (let i = 0; i < L.length; i++) {
         if (!here()) return;
-        const s = L[i], P = Voice.pack;
-        if (Clips.has.has(s.id)) {
-          const b = await Clips.get(s.id);
-          if (b && here()) {
+        const s = L[i];
+        if (Voice.mine(s)) {
+          const b = await (Q[i] || Voice.clip(s));
+          if (!here()) return;
+          if (b) {
             Voice.go(id);
             await Voice.play(b);
-            Voice.last = "rec";
+            Voice.last = b._k;
             continue;
           }
         }
-        if (P && P.m[s.id]) {
-          if (here()) {
-            Voice.go(id);
-            await Voice.play(P.b, ...P.m[s.id]);
-            Voice.last = "pack";
-          }
-          continue;
-        }
-        if (Voice.engine() === "host_") {
+        if (Voice.ct && Voice.engine() !== "device" && Voice.engine() !== "none") {
           if (performance.now() > Voice.cool) {
             let k = i;
-            while (k < L.length && !Clips.has.has(L[k].id) && !(P && P.m[L[k].id])) k++;
+            while (k < L.length && (k === i || !Voice.mine(L[k]))) k++;
             if (await Voice.cloud(L.slice(i, k), id)) {
               Voice.last = "host_";
               i = k - 1;
@@ -285,7 +414,7 @@ const Voice = {
             continue;
           }
         }
-        if (here() && (Voice.engine() === "device" || Voice.cool > performance.now()) && Voice.mode !== "host_" && await Voice.device(s, () => Voice.go(id))) {
+        if (here() && (["device", "pack"].includes(Voice.engine()) || Voice.cool > performance.now()) && Voice.mode !== "host_" && await Voice.device(s, () => Voice.go(id))) {
           Voice.last = "device";
           continue;
         }
@@ -303,11 +432,15 @@ const Voice = {
       Voice.sub("");
     }
   },
-  // the number just tapped, only in the parents' own recordings: those start at once. Any other voice is late and would name the tap before
+  // the number just tapped: said at once, and only the newest one. A voice that comes late would name the tap before
+  qn: 0,
   quick(id) {
-    if (G.ff || Voice.mode === "off" || !Snd.on || !Clips.has.has(id)) return;
-    Clips.get(id).then((b) => {
-      if (b) {
+    const s = { id };
+    if (G.ff || Voice.mode === "off" || !Snd.on || !Voice.mine(s)) return;
+    const q = ++Voice.qn, t0 = performance.now();
+    Voice.clip(s).then((b) => {
+      if (b && q === Voice.qn && performance.now() - t0 < 160) {
+        if (Voice.on) Voice.stop();
         Voice.cut();
         Voice.play(b);
       }
@@ -324,6 +457,7 @@ const Voice = {
   },
   // a row of short words, one after another: fn(i) runs at the very moment word i is heard
   async row(ids, fn, gap = 0.42) {
+    var _a;
     Voice.stop();
     const id = Voice.id, L = ids.map(Voice.line), here = () => id === Voice.id, e = Voice.mode === "off" || !Snd.on || G.ff ? "none" : Voice.engine(), done = /* @__PURE__ */ new Set(), hit = (i) => {
       if (here() && !done.has(i) && i < L.length) {
@@ -333,7 +467,19 @@ const Voice = {
         }
       }
     };
-    if (e === "host_" && performance.now() > Voice.cool) {
+    if (e === "pack") {
+      Voice.on = true;
+      Snd.duck(true);
+      const B = await Promise.race([Promise.all(L.map(Voice.clip)), new Promise((r) => setTimeout(() => r([]), 2500))]);
+      for (let i = 0; i < L.length && here(); i++) {
+        hit(i);
+        if (B[i]) await Voice.play(B[i], void 0, L.length > 1 && i < L.length - 1 ? Math.min((_a = B[i]._d) != null ? _a : 1, 0.8) : void 0);
+        else await pause(gap);
+      }
+      if (!here()) return;
+      Voice.on = false;
+      Snd.duck(false);
+    } else if (e === "host_" && performance.now() > Voice.cool) {
       Voice.on = true;
       Snd.duck(true);
       Voice.wait(id);
@@ -452,6 +598,7 @@ const Rec = {
   async mic() {
     if (Rec.st && Rec.st.active) return Rec.st;
     if (!navigator.mediaDevices || !window.MediaRecorder) throw { name: "NotFoundError" };
+    Snd.ses("play-and-record");
     Rec.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     return Rec.st;
   },
@@ -459,6 +606,7 @@ const Rec = {
     if (Rec.st) {
       Rec.st.getTracks().forEach((t) => t.stop());
       Rec.st = null;
+      Snd.ses("playback");
     }
   },
   draw() {

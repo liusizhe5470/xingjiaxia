@@ -596,9 +596,15 @@ E.initParticles = () => {
   gl.bindVertexArray(null);
   E.ps = [];
 };
+E.big = 1;
 E.spawn = (o) => {
   if (E.ps.length > E.PN - 60) return;
-  E.ps.push(Object.assign({ t: 0, life: 1, s: 0.2, a: 1, img: 0, add: 1, g: 0, drag: 0, rot: 0, vr: 0, st: 1, v: [0, 0, 0], c: [1, 1, 1] }, o));
+  const p = Object.assign({ t: 0, life: 1, s: 0.2, a: 1, img: 0, add: 1, g: 0, drag: 0, rot: 0, vr: 0, st: 1, v: [0, 0, 0], c: [1, 1, 1] }, o);
+  if (E.big !== 1) {
+    p.s *= E.big;
+    if (p.s2 !== void 0) p.s2 *= E.big;
+  }
+  E.ps.push(p);
 };
 E.stepParticles = (dt) => {
   const a = E.ps;

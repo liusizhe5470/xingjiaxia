@@ -168,8 +168,8 @@ const wdur = (m) => SPEC[m.key].wd || 1.0134;
 Object.assign(WEAK, { gun: ["w", "a"], bao: ["f"], jia: ["h", "f"], ka: ["w", "k"] });
 Object.assign(HARD, { gun: ["k"], bao: ["h"], jia: ["w"], ka: ["f"] });
 Object.assign(WALK, {
-  gun: (t) => {
-    const m = Mons.ok.gun, a = t * 7.5, c = 1.46 * m.scale;
+  gun: (t, m = Mons.ok.gun) => {
+    const a = t * 7.5, c = 1.46 * m.scale;
     return { idle: 0, rx: a, y: c * (1 - Math.cos(a)) - 0.16 * m.scale, x: -Math.sin(m.ry) * c * Math.sin(a), z: -Math.cos(m.ry) * c * Math.sin(a), "lgL:p": [-0.1, 0.85, -0.25], "lgR:p": [0.1, 0.85, -0.25], shL: [-1.2, 0, -0.5], shR: [-1.2, 0, 0.5] };
   },
   bao: (t) => {

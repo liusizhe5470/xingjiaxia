@@ -304,7 +304,13 @@ const Shelf = {
       im.alt = "";
       a.append(im);
       a.classList.add("sf-big");
-      b.append(el("h2", "", s.name), el("p", "", CARDTX[t]), el("p", "sf-k", "做了 ".concat(n, " 次朋友")));
+      const st = el("div", "cst"), l = Pet.lv(t);
+      for (let k = 0; k < 3; k++) {
+        const q2 = starSvg();
+        if (k < l) q2.setAttribute("class", "on");
+        st.append(q2);
+      }
+      b.append(el("h2", "", s.name), el("p", "", CARDTX[t]), st, el("p", "sf-k", "吃过 ".concat(Pet.fed(t), " 顿，").concat(Pet.left(t) ? "再吃 ".concat(Pet.left(t), " 顿就长大") : "已经长到最大")));
     } else {
       c = w === "ma" ? "#4a86ff" : tagCol(w, t);
       a.append(w !== "ma" ? picEl(picOf(w, t)) : isN(t) ? numPic(t) : aEl(t));
@@ -341,6 +347,14 @@ const Shelf = {
     };
     r.append(Shelf.btn("b", "i-say", w === "mon" ? "听它叫" : "听一听", read));
     if (w !== "mon") r.append(Shelf.btn("", "i-fist", "试招", () => Shelf.go(w, t)));
+    else {
+      const to = [Shelf.w0, ...SUBS].find((x) => SUBS.includes(x) && Pet.can(x) && !Pet.ate(t, x));
+      if (to) r.append(Shelf.btn("", "i-heart", "喂它", () => {
+        Snd.play("ok", 0.7);
+        G.mapCh = void 0;
+        G.pet(to, t);
+      }));
+    }
     b.append(r);
     const q = Shelf.sheet("", a, b);
     shades(q, "--c", c);

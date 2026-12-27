@@ -460,7 +460,7 @@ Object.assign(Beat, {
     Cam.to(Object.assign({}, BAT, { shift: 0.17 }), 0.6);
     Tray.set(plq);
     m.say("laugh", 0.7);
-    const ask = () => say(w === "ma" ? seqT(SEQ, "接住") : ln("j", w, t));
+    const ask = () => say(w === "ma" ? LINES["F" + t] ? "F" + t : SEQ.map((v) => "n" + v) : ln("j", w, t));
     say("fly", { min: 0.8 }).then(() => {
       if (!over) ask();
     });
@@ -621,7 +621,7 @@ Object.assign(Beat, {
     });
     if (!o.seq) Learn.mark(w, t, t, miss > 3 ? 2 : miss > 1 ? 1 : 0, 0);
     plq.classList.add("done");
-    say(o.seq ? SEQ.map((v) => zhNum(+v)).join("，") + "！" : named(w, t));
+    say(o.seq ? SEQ.map((v) => "n" + v) : named(w, t));
     h.r.rz = 0;
     const a = [...h.pos];
     h.play(HA.spin);
@@ -868,9 +868,9 @@ const Weak = {
   // 数学：头上是一个数，选算出来一样多的武器；两位数就给它看几捆加几颗
   ma: (F) => {
     const k = kind(F.t);
-    if (k === "clk" || k === "shp") return { el: () => [k === "clk" ? el("b", "", clkT(F.t)) : shapeSvg(String(F.t).slice(1), "#8c84c8", "shp shd")], line: k === "clk" ? "它最怕".concat(readT(F.t), "！找出").concat(readT(F.t), "的钟！") : "它最怕".concat(readT(F.t), "！找出").concat(readT(F.t), "！"), grade: (t) => ansId(t) === ansId(F.t) ? 2 : 0 };
-    const num = k === "num", n = zhNum(F.n);
-    return { el: () => [num ? numPic(F.t) : el("b", "", String(F.n))], line: num ? "k_n" : "它头上是".concat(n, "，选算出来是").concat(n, "的武器！"), grade: (t) => val(t) === F.n ? 2 : 0 };
+    if (k === "clk" || k === "shp") return { el: () => [k === "clk" ? el("b", "", clkT(F.t)) : shapeSvg(String(F.t).slice(1), "#8c84c8", "shp shd")], line: "K" + F.t, grade: (t) => ansId(t) === ansId(F.t) ? 2 : 0 };
+    const num = k === "num";
+    return { el: () => [num ? numPic(F.t) : el("b", "", String(F.n))], line: num ? "k_n" : "K" + F.n, grade: (t) => val(t) === F.n ? 2 : 0 };
   }
 };
 const lineUp = (L) => {
@@ -1017,6 +1017,7 @@ Beat.boss = async (o) => {
     };
     Snd.play("up", 0.6);
   }
+  VX.load();
   Snd.music("boss");
   G.minHot = 0.28;
   Snd.play("drums", 1);
@@ -1112,10 +1113,10 @@ Beat.boss = async (o) => {
           tidy();
           continue;
         }
-        const ms = await Charge[w](t, L);
+        const sh = F.big && g === 2 && Shout.ok() ? await Shout.word(w, t) : 0, ms = sh ? 0 : await Charge[w](t, L);
         miss += ms;
         if (!ms) {
-          UI.banner("强化成功！", 0.8);
+          if (!sh) UI.banner("强化成功！", 0.8);
           Snd.play("power", 0.9);
           FX.ground(h.pos[0], 0, [1, 0.8, 0.4], 4, 0.8, 2);
           if (T0 && en < T0) {
@@ -1131,15 +1132,19 @@ Beat.boss = async (o) => {
         });
         await G.wait(0.45);
         h.charge = 0;
-        await fireW(w, t);
+        const su = g === 2 && await Sup.run(w, t, !!F.big);
+        if (!su) await fireW(w, t);
+        Shout.calm();
         h.stop();
         if (!m2.vis) m2.vis = true;
         Cam.to(WIDE, 0.4);
         hp = Math.max(0, hp - g);
         if (g === 2) {
-          Snd.play("ko", 0.9);
-          UI.banner("一招打倒！", 1.1);
-          hurt({ big: 1, clip: F.big ? CL.squash : CL.pat });
+          if (!su) {
+            Snd.play("ko", 0.9);
+            UI.banner("一招打倒！", 1.1);
+            hurt({ big: 1, clip: F.big ? CL.squash : CL.pat });
+          }
           say(w === "ma" && isN(F.t) ? ["n" + F.n, "b_ko"] : "b_ko", { min: 0.7 });
         }
         UI.hurtBar(hp, g);
