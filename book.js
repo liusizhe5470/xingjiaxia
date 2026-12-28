@@ -749,10 +749,12 @@ const Book = {
   // 一本里要用到的平面图
   pics: { zh4: ["禾", "瓜", "melon"], zh5: ["鸡", "鹅"], zh6: ["鸡", "米", "土", "瓜"], zh8: ["海", "虾", "龟", "贝"], en3: ["rat", "bat", "map", "jam", "van"], en4: ["horse", "goat", "sheep", "chick"], en5: ["pear", "grape", "lemon", "melon"], en6: ["pot", "nut", "corn", "bug", "mug"], en8: ["crab", "turtle", "whale", "shark"] },
   spots: { zh8: ["farm", "sea"] },
+  // 前面有 * 的是图的文件名
+  pk: (n) => n[0] === "*" ? n.slice(1) : picOf(ZH[n] ? "zh" : "en", n),
   places: (w, c) => Book.spots[w + c] || [BOOKS[w][c].at],
   async tex(w, c) {
     for (const n of Book.pics[w + c] || []) {
-      const k = picOf(ZH[n] ? "zh" : "en", n);
+      const k = Book.pk(n);
       await Pic.tex(k);
       if (Book.foot[n] === void 0) Book.foot[n] = await Book.gap(k);
     }
@@ -776,17 +778,17 @@ const Book = {
   need(w, c) {
     const b = BOOKS[w][c], P = Book.pics[w + c] || [];
     Snd.grp("zoo");
-    return Promise.all([Mons.get(b.m), Xf.get(w), ...Book.places(w, c).map(W.need), ...[...new Set(P.map((n) => picOf(ZH[n] ? "zh" : "en", n)).filter((k) => k[0] === "@").map(Pic.key))].map(Pic.pack), Pack.take(["b" + w + c, "bw"]).then(() => true)]).then((r) => r.every(Boolean));
+    return Promise.all([Mons.get(b.m), Xf.get(w), ...Book.places(w, c).map(W.need), ...[...new Set(P.map(Book.pk).filter((k) => k[0] === "@").map(Pic.key))].map(Pic.pack), Pack.take(["b" + w + c, "bw"]).then(() => true)]).then((r) => r.every(Boolean));
   },
   ready(w, c) {
     const b = BOOKS[w][c];
     return Mons.ok[b.m] && Xf.ready(w) && Book.places(w, c).every(W.has) && Pack.all(["b" + w + c, "bw"]) && (Book.pics[w + c] || []).every((n) => {
-      const k = picOf(ZH[n] ? "zh" : "en", n);
+      const k = Book.pk(n);
       return k[0] !== "@" || Pic.b[k];
     });
   },
   cover(w, c, cls = "") {
-    const b = BOOKS[w][c], e = el("div", "bkc " + w + " " + cls), i = el("div", "bki"), t = el("b", "bkh" + (w === "en" ? " lt" : ""));
+    const b = BOOKS[w][c], e = el("div", "bkc " + w + " " + cls), i = el("div", "bki"), t = el("b", "bkh" + (w === "en" ? " lt" : b.t.length > 4 ? " z5" : ""));
     e.style.setProperty("--c", b.c[1]);
     e.style.setProperty("--d", b.c[2]);
     i.append(picEl(b.c[0]));

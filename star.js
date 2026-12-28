@@ -168,7 +168,7 @@ const Title = {
   fr: 0,
   // 站在右边的怪兽：横屏的位置（左、底、高，都按屏幕算），竖屏的位置，前后
   GANG: [["bobo", 0.735, 0.43, 0.27, 0.8, 0.53, 0.15, 1], ["hong", 0.915, 0.585, 0.265, 0.97, 0.63, 0.12, 1], ["dong", 0.645, 0.69, 0.265, 0.6, 0.655, 0.125, 2], ["bao", 0.93, 0.8, 0.33, 0.93, 0.735, 0.15, 3], ["wala", 0.785, 0.835, 0.49, 0.775, 0.775, 0.235, 4]],
-  AS: { wala: 921 / 925, dong: 800 / 621, hong: 744 / 453, bobo: 666 / 711, bao: 437 / 659, gun: 721 / 614, jia: 820 / 489, ka: 671 / 719, pot: 379 / 572, pud: 457 / 521, ali: 448 / 449, hero: 1272 / 1190 },
+  AS: { wala: 921 / 925, dong: 800 / 621, hong: 744 / 453, bobo: 666 / 711, bao: 437 / 659, gun: 721 / 614, jia: 820 / 489, ka: 671 / 719, pot: 379 / 572, pud: 457 / 521, ali: 448 / 449, xue: 1.0854, tuo: 1.2368, lei: 1.0618, hero: 1272 / 1190 },
   build() {
     if (Title.el) return;
     const v = Title.el = $("tv"), add = (t, c, p = v) => {
@@ -204,7 +204,7 @@ const Title = {
     Title.hr = add("div", "thr");
     add("i", "tgl", Title.hr);
     const h = add("img", "", Title.hr);
-    h.src = "t/hero.webp";
+    Suit.big(h, Suit.now());
     h.alt = "";
     h.draggable = false;
     Title.fx = add("canvas", "tfx");
@@ -212,7 +212,7 @@ const Title = {
   // 图都到齐了才亮出来，不让孩子看见一块一块往外蹦
   async load() {
     const w = (n, a) => City.img(n).catch(() => null);
-    const ok = await Promise.all([City.load(), ...["sky.webp", "moon.webp", "hero.webp", ...Title.GANG.map((g) => g[0] + ".webp")].map(w)]);
+    const ok = await Promise.all([City.load(), ...["sky.webp", "moon.webp", Suit.file(Suit.now()), ...Title.GANG.map((g) => g[0] + ".webp")].map(w)]);
     const l = new Image();
     await new Promise((r) => {
       l.onload = l.onerror = r;
@@ -269,7 +269,7 @@ const Title = {
     }
     const n = City.count();
     Title.hz.style.opacity = 0.25 + 0.75 * n / City.N;
-    $("tct").textContent = Save.d.tale > 1 ? "亮了 ".concat(n, " / ").concat(City.N, " 片灯 · 回来了 ").concat(Sky9.count(), " / ").concat(City.N, " 颗星星") : "星星城的灯，亮了 ".concat(n, " / ").concat(City.N, " 片");
+    $("tct").textContent = Save.d.tale > 2 ? "灯 ".concat(n, " / ").concat(City.N, " · 星星 ").concat(Sky9.count(), " / ").concat(City.N, " · 彩虹 ").concat(Arc.count(), " / ").concat(City.N) : Save.d.tale > 1 ? "亮了 ".concat(n, " / ").concat(City.N, " 片灯 · 回来了 ").concat(Sky9.count(), " / ").concat(City.N, " 颗星星") : "星星城的灯，亮了 ".concat(n, " / ").concat(City.N, " 片");
   },
   // 标题上那圈小灯泡在图里的位置（画标题的时候一起算出来的）
   LP: [0.1326, 0.9667, 0.1903, 0.9508, 0.2479, 0.9374, 0.3056, 0.9264, 0.3632, 0.9179, 0.4208, 0.9118, 0.4784, 0.9081, 0.5361, 0.907, 0.5938, 0.9082, 0.6515, 0.912, 0.7092, 0.9181, 0.767, 0.9268, 0.8248, 0.9379, 0.8827, 0.9514, 0.9406, 0.9675, 0.1088, 0.7461, 0.1698, 0.7293, 0.2308, 0.715, 0.2918, 0.7034, 0.3528, 0.6943, 0.4139, 0.6879, 0.4749, 0.684, 0.5361, 0.6827, 0.5972, 0.684, 0.6583, 0.6879, 0.7195, 0.6944, 0.7807, 0.7035, 0.842, 0.7152, 0.9032, 0.7294, 0.9645, 0.7463],

@@ -24,11 +24,11 @@ const robotIn = (on, col) => {
   return s;
 };
 const ROBOT2 = { moon: [[62, -8, 76, 76, -68]], cube: [[47, 98, 106, 106]], ball: [[58, 21, 84, 84]], cross: [[58, 141, 40, 40, 0, 27.6]], diamond: [[2, 112, 46, 60], [152, 112, 46, 60]], oval: [[34, 191, 64, 64], [102, 191, 64, 64]] }, SOUT = { ball: "M50 7a43 43 0 1 0 .01 0Z", cube: "M50 6 92 28V73L50 96 8 73V28ZM8 28 50 50 92 28M50 50V96" };
-const robotIn2 = (on, col) => {
+const robotIn2 = (on, col, R = ROBOT2) => {
   let s = "";
-  Object.keys(ROBOT2).forEach((n, i) => {
-    for (const [x, y, w, h, r, k] of ROBOT2[n]) s += '<g transform="translate('.concat(x, " ").concat(y, ") scale(").concat(w / 100, " ").concat(h / 100, ")").concat(r ? " rotate(".concat(r, " 50 50)") : "").concat(k ? " translate(50 50) skewY(".concat(k, ") translate(-50 -50)") : "", '">').concat(on.includes(n) ? shapeIn(n, col[n] || SPAL[i]) : '<path d="'.concat(SPATH[n] || SOUT[n], '" fill="rgba(255,255,255,.12)" stroke="#fff4df" stroke-width="').concat(400 / Math.max(w, h), '" stroke-dasharray="14 10" stroke-linejoin="round"/>'), "</g>");
-    if (n === "ball" && on.includes(n)) s += '<circle cx="84" cy="62" r="10" fill="#fff"/><circle cx="116" cy="62" r="10" fill="#fff"/><circle cx="86" cy="63" r="5.4" fill="#241c5e"/><circle cx="114" cy="63" r="5.4" fill="#241c5e"/><path d="M87 81q13 11 26 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  Object.keys(R).forEach((n, i) => {
+    for (const [x, y, w, h, r, k] of R[n]) s += '<g transform="translate('.concat(x, " ").concat(y, ") scale(").concat(w / 100, " ").concat(h / 100, ")").concat(r ? " rotate(".concat(r, " 50 50)") : "").concat(k ? " translate(50 50) skewY(".concat(k, ") translate(-50 -50)") : "", '">').concat(on.includes(n) ? shapeIn(n, col[n] || SPAL[i]) : '<path d="'.concat(SPATH[n] || SOUT[n], '" fill="rgba(255,255,255,.12)" stroke="#fff4df" stroke-width="').concat(400 / Math.max(w, h), '" stroke-dasharray="14 10" stroke-linejoin="round"/>'), "</g>");
+    if ((n === "ball" || n === "hexagon") && on.includes(n)) s += (n === "ball" ? "<g>" : '<g transform="translate(0 10)">') + '<circle cx="84" cy="62" r="10" fill="#fff"/><circle cx="116" cy="62" r="10" fill="#fff"/><circle cx="86" cy="63" r="5.4" fill="#241c5e"/><circle cx="114" cy="63" r="5.4" fill="#241c5e"/><path d="M87 81q13 11 26 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></g>';
   });
   return s;
 };
@@ -146,7 +146,7 @@ Object.assign(Beat, {
   },
   /* 拼机器人：缺哪个图形，就找哪个图形 */
   async robot(o) {
-    const two = !!ROBOT2[String(o.it[0]).slice(1)], RB = two ? ROBOT2 : ROBOT, inn = two ? robotIn2 : robotIn, IT = o.it.map(String).filter((t) => RB[t.slice(1)]), q = Quest(Object.assign({}, o, { it: IT }), IT.length), { m } = q, all = Object.keys(RB), want = IT.map((t) => t.slice(1)), on = all.filter((n) => !want.includes(n)), col = {};
+    const n0 = String(o.it[0]).slice(1), two = !ROBOT[n0], RB = ROBOT2[n0] ? ROBOT2 : ROBOT3[n0] ? ROBOT3 : ROBOT, inn = two ? (a, c) => robotIn2(a, c, RB) : robotIn, IT = o.it.map(String).filter((t) => RB[t.slice(1)]), q = Quest(Object.assign({}, o, { it: IT }), IT.length), { m } = q, all = Object.keys(RB), want = IT.map((t) => t.slice(1)), on = all.filter((n) => !want.includes(n)), col = {};
     all.forEach((n, i) => {
       col[n] = SPAL[(i * 3 + 1) % 8];
     });
@@ -350,19 +350,26 @@ Object.assign(Beat, {
   },
   /* 买东西：看价钱，付硬币 */
   async shop(o) {
-    const t = String(o.t), N = val(t), P = nums(t), m = G.mon, GD = shuffle(["apple", "cake", "milk", "ball", "book", "hat", "pie", "egg"]).slice(0, P.length);
+    const t = String(o.t), N = val(t), P = nums(t), m = G.mon, mi = t.includes("-"), GD = shuffle(["apple", "cake", "milk", "ball", "book", "hat", "pie", "egg"]).slice(0, mi ? 1 : P.length);
     m.play(MA.think);
     const b = board("shp_"), row = el("div", "gds"), pay = el("div", "pay"), ar = el("span", "cns"), cnt = el("b", "cnt", "0"), big = N > 10 ? [10, 1] : N > 5 ? [5, 1] : [1];
+    if (mi) {
+      const e = el("span", "gd"), c = el("span", "coin c" + P[0]);
+      c.append(el("em", "", String(P[0])), el("i", "", "元"));
+      e.append(c);
+      row.append(e, el("i", "", "−"));
+      pay.append(el("i", "", "还剩"));
+    }
     GD.forEach((g, i) => {
       const e = el("span", "gd");
-      e.append(picEl(g), el("b", "", "".concat(P[i], "元")));
+      e.append(picEl(g), el("b", "", "".concat(P[mi ? 1 : i], "元")));
       row.append(e);
-      if (i < P.length - 1) row.append(el("i", "", "+"));
+      if (i < GD.length - 1) row.append(el("i", "", "+"));
     });
     pay.append(ar, cnt, el("i", "", "元"));
     b.append(row, pay);
     const go = el("button", "fire"), w = el("div", "purse");
-    go.append(el("b", "", "付钱"));
+    go.append(el("b", "", mi ? "好了" : "付钱"));
     const coins = big.map((v) => {
       const e = el("button", "coin c" + v);
       e.append(el("b", "", String(v)), el("i", "", "元"));
@@ -432,7 +439,7 @@ Object.assign(Beat, {
       miss++;
       Snd.play("no", 0.8);
       m.say("laugh", 0.6);
-      say(s < N ? "m_less2" : "m_over3");
+      say(s < N ? mi ? "m_less" : "m_less2" : mi ? "m_over2" : "m_over3");
     }
     busy = true;
     off();
@@ -465,6 +472,7 @@ Object.assign(Beat, {
 const orbFly2 = (e, to) => {
   const [x0, y0] = ctr(e), c = e.firstChild.cloneNode(true), o = el("div", "orb2");
   o.append(c);
+  o.style.transform = "translate(".concat(x0, "px,").concat(y0, "px) translate(-50%,-50%)");
   $("play").append(o);
   e.style.visibility = "hidden";
   Snd.play("swish", 0.6, 1.3);

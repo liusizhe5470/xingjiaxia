@@ -375,7 +375,7 @@ SHOW.zh.push(
       S.on("来", () => {
         L.forEach((q) => q.hop(0.4, 0.3));
         v.to(Math.max(-1.6, v.x - 1.3), 0.55, { h: 0.35, n: 2 });
-        Snd.play("stomp", 0.4, 1.4);
+        Snd.play("step", 0.4, 1.4);
       }).on("家", () => {
         v.hearts();
       });
@@ -1189,7 +1189,7 @@ SHOW.en.push(
         v.r = x > 0 ? 0.8 : -0.8;
         v.q.play((t) => WALK.bao(t, v.q), { dur: 0.9, speed: 2 });
         Cam.shake(0.6);
-        Snd.play("stomp", 0.8);
+        Snd.play("step", 0.8);
         v.to(x, 0.9).then(() => {
           v.r = x > 0 ? -0.35 : 0.35;
         });
@@ -1501,7 +1501,7 @@ SHOW.en.push(
     (S) => {
       S.p("lion", -3, 1.1, { by: 3, c: "lion" });
       const t = S.p("tiger", 0, 1.15, { by: 5, c: "tiger" }), b = S.p("bear", 3.1, 1.1, { by: 8, c: "bear" });
-      S.at(3, () => Snd.play("growl", 0.6)).at(5, () => t.shake()).at(8, () => b.hop());
+      S.at(3, () => Snd.play("do_mad", 0.6)).at(5, () => t.shake()).at(8, () => b.hop());
     },
     (S) => {
       const t = S.t("tree", -2.4, 2.1, { z: -0.3, r: 0 }), k = S.p("monkey", -1.7, 0.66, { c: "monkey", y: 1.65, z: 1.5, fl: 1 }), v = S.m(3.2, 0.72, { by: 5, c: "cake", z: -0.2 });

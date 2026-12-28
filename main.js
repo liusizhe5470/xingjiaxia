@@ -93,7 +93,7 @@ const boot = async (state) => {
       if (ok) Pack.file("st");
     });
     W.raw["sky.webp"] = Promise.resolve(sb);
-    E.loadModels(await E.unpack(hb));
+    E.loadModels(Suit.buf = await E.unpack(hb));
     E.initParticles();
     W.init(sky);
   } catch (x) {

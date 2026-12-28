@@ -44,7 +44,7 @@ const Sky9 = {
     en: [[0.27, 0.15], [0.12, 0.47], [0.09, 0.88], [0.42, 0.94], [0.77, 0.79], [0.93, 0.23], [0.67, 0.28], [0.64, 0.55], [0.36, 0.41]],
     ma: [[0.93, 0.07], [0.79, 0.44], [0.53, 0.9], [0.42, 0.73], [0.1, 0.9], [0.27, 0.6], [0.1, 0.48], [0.3, 0.31], [0.58, 0.18]]
   },
-  chap: (w) => Math.max(0, City.chap(w) - TCP),
+  chap: (w) => Math.max(0, Math.min(9, City.chap(w) - TCP)),
   count: () => SUBS.reduce((n, w) => n + Sky9.chap(w), 0),
   fill(f) {
     for (const w of SUBS) Sky9.S[w] = Array.from({ length: 9 }, (_, k) => f(w, k) ? 1 : 0);
@@ -188,7 +188,7 @@ const Sky9 = {
     Sky9.low = 0;
     $("busy").textContent = "";
     $("busy").hidden = false;
-    const in_ = await Tale.enter(City.lit(), ["hero.webp", ...L.map((x) => x[0] + ".webp")]);
+    const in_ = await Tale.enter(City.lit(), [Suit.file(), ...L.map((x) => x[0] + ".webp")]);
     $("busy").hidden = true;
     if (!in_) return Tale.leave();
     Sky9.show(true);

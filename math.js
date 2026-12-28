@@ -110,19 +110,27 @@ const numPic = (t, cls = "") => {
   } else if (k === "mul" || k === "div") {
     const g = k === "mul" ? m[0] : m[1], n = k === "mul" ? m[1] : m[0] / m[1];
     d.classList.add("grp");
-    if (g * n > 24) d.classList.add("gsm");
+    if (g * n > 9) d.classList.add("gsm");
+    const row = g === 4 ? 2 : g === 5 ? 3 : g, pw = n === 4 ? 2.72 : n > 4 ? 3.82 : n * 1.06 + 0.56;
+    d.style.setProperty("--mw", (row * pw + (row - 1) * 0.26 + 0.05).toFixed(2));
     for (let i = 0; i < g; i++) {
-      const p = el("span", "plt");
+      const p = el("span", "plt n" + n);
       p.append(...some(n));
       d.append(p);
     }
   } else if (k === "pat") {
+    d.classList.add("ptn");
     const s = m[1] - m[0], e = m[2] - m[1] === s ? (s > 0 ? "+" : "−") + Math.abs(s) : m[1] > m[0] ? "×" + m[1] / m[0] : "÷" + m[0] / m[1];
     m.forEach((v) => d.append(el("b", "npn", String(v)), el("em", "", e)));
     d.append(el("b", "npn q", "?"));
     d._e = e;
   }
   return d;
+};
+const donePic = (t) => {
+  const p = numPic(t), q = p.querySelector("b.q,b.n2");
+  if (q) q.textContent = q.textContent.replace("?", valT(t));
+  return p;
 };
 const unlike = (L) => {
   const S = /* @__PURE__ */ new Set();
@@ -154,7 +162,7 @@ const rivals = (t) => {
       shuffle([n + 1, n - 1, n + 10, n + 2]).forEach(add);
     }
   } else shuffle([n - 1, n + 1, n + 2, n - 2]).forEach(add);
-  for (let i = 1; S.size < 3; i++) add(n + i);
+  for (let i = 1; S.size < 3 && i < 40; i++) add(n + i);
   return [...S].slice(0, 3);
 };
 const optTiles = (t) => {
@@ -728,7 +736,7 @@ Charge.ma = async (t) => {
 const maOne = (L, rv) => {
   const used = {}, A = L.it, can = (t) => {
     const k = kind(t), v = val(t), m = nums(t);
-    return { add: v > 10 ? ["build", "shield"] : [m[0] < 7 && m[1] < 7 && "imps", "shield", "cannon", "feed"], sub: m[0] > 10 ? ["shield", "build"] : ["balloons", "shield", "feed", "cannon"], tri: ["shield", "feed", "cannon"], num: rv ? ["build", "compare", "order", "fly"] : ["paint", "build", "compare", "order", "fly"], ten: ["ten", "shield"], gap: ["ten", "cannon", "shield"], pat: ["train", "fly", "shield"], clk: ["clock", "shield"], shp: ["robot", "shield"], buy: ["shop", "shield"], mul: ["shield"], div: ["shield"] }[k].filter(Boolean);
+    return { add: v > 10 ? m[0] < 10 && m[1] < 10 ? ["maten", "shield", "build"] : ["build", "shield"] : [m[0] < 7 && m[1] < 7 && "imps", "shield", "cannon", "feed"], sub: m[0] > 10 ? m[1] < 7 && m[0] < 20 && m[0] % 10 < m[1] ? ["maten", "shield", "build"] : ["shield", "build"] : ["balloons", "shield", "feed", "cannon"], tri: v > 10 ? ["build", "shield"] : ["shield", "feed", "cannon"], num: rv ? ["build", "compare", "order", "fly"] : ["paint", "build", "compare", "order", "fly"], ten: ["ten", "shield"], gap: ["ten", "cannon", "shield"], pat: ["train", "fly", "shield"], clk: ["clock", "shield"], shp: ["robot", "shield"], buy: ["shop", "shield"], mul: ["share", "shield"], div: ["share", "shield"] }[k].filter(Boolean);
   };
   const make = (k, t) => {
     const m = nums(t), v = val(t);

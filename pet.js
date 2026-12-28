@@ -1,5 +1,5 @@
 "use strict";
-const PETN = { wala: "Big Mouth", dong: "Ice Pop", hong: "Volcano", bobo: "Bubble", gun: "Fuzzy", bao: "Dino", jia: "Snappy", ka: "Robot", pot: "Flower", pud: "Pudding", ali: "Spacey" };
+const PETN = { wala: "Big Mouth", dong: "Ice Pop", hong: "Volcano", bobo: "Bubble", gun: "Fuzzy", bao: "Dino", jia: "Snappy", ka: "Robot", pot: "Flower", pud: "Pudding", ali: "Spacey", xue: "Snowy", tuo: "Spinny", lei: "Thunder" };
 for (const c in ZH) LINES["P" + c] = "它想吃这块饼干！".concat(c, "，").concat(ZH[c][2], "！");
 for (const w in EN) LINES["P_" + w] = ["en", "".concat(CAP(w), "! It wants the ").concat(w, " cookie. Find ").concat(w, "!")];
 for (const t of new Set(WORLD.ma.it.flat())) {
@@ -78,6 +78,7 @@ const Pet = {
   mini: () => el("i", "ckm"),
   faces(w, k) {
     $("pfs").classList.toggle("many", Pet.mine().length > 8);
+    document.body.classList.toggle("pf5", Pet.mine().length > 12);
     $("pfs").replaceChildren(...Pet.mine().map((x) => {
       const b = el("button", "pf" + (x === k ? " on" : "")), im = el("img"), n = Pet.lv(x), s = el("span", "pfs");
       im.src = Pet.face(x);
@@ -194,11 +195,14 @@ const Pet = {
     let miss = 0, aid = false;
     const bub = ma ? Pet.sum(t) : el("div", "fear v pw");
     if (!ma) bub.append(picEl(picOf(w, t)));
-    const f = Fl.add(bub, { s: 0, bx: 2e-3, by: 5e-3 }), S = ma ? 0.82 : 1;
+    const f = Fl.add(bub, { s: 0, bx: 2e-3, by: 5e-3 }), lf = $("pfs").getBoundingClientRect().right / E.w + 0.015, rt = E.asp < 1 ? 0.98 : $("pcd").getBoundingClientRect().left / E.w - 0.012;
+    let S = ma ? 0.82 : 1;
     f.fn = (q) => {
+      if (ma) S = Math.min(0.82, (rt - (E.asp < 1 ? 0.02 : lf)) * E.w / Math.max(1, bub.offsetWidth));
+      if (f.s > S && ma) f.s = S;
       const p = E.project([m.pos[0] - 1.35 * m.scale, m.pos[1] + m.sp.h * m.scale * 0.92 + 0.25, 0.4]), W2 = bub.offsetWidth * S / E.w, H = bub.offsetHeight * S / E.h, P = E.asp < 1;
-      q.x = clamp(p[0] / E.w - W2 * 0.5, W2 * 0.5 + (P ? 0.02 : 0.2), 1 - W2 * 0.5 - 0.02);
-      q.y = clamp(p[1] / E.h - H * 0.2, H * 0.5 + (P ? 0.375 : 0.14), 0.62);
+      q.x = clamp(p[0] / E.w - W2 * 0.5, W2 * 0.5 + (P ? 0.02 : lf), Math.max(W2 * 0.5 + (P ? 0.02 : lf), (ma ? rt : 0.98) - W2 * 0.5));
+      q.y = clamp(p[1] / E.h - H * 0.2, H * 0.5 + (P ? 0.385 : 0.14), 0.62);
     };
     G.tween(0.35, (k) => {
       f.s = S * k;
@@ -669,7 +673,7 @@ const MATE = {
     await G.wait(0.8);
   }
 };
-Object.assign(MATE, MATE3);
+Object.assign(MATE, MATE3, MATE4);
 FIN.mate = async () => {
   const h = G.hero, m = G.mon, k = Pet.mate(), q = G.mate = new Monster(k), lv = Pet.lv(k), z = 1;
   q.reset();

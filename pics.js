@@ -70,8 +70,9 @@ const Pic = {
   }
 };
 const hexc = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mixc = (a, b, k) => "rgb(".concat(a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(","), ")");
+const FAT = new Set("一二三七八九十人大小上下山水火木土牛午羊本女年乐手衣长光冬灯只外打不冰沙力头冷伞门气六心飞少了个"), thin = (t) => t.length === 1 && t > "一" && !FAT.has(t), zhFont = (t) => thin(t) ? '"GameZi","GameHan"' : '"GameHan"';
 const glyphArt = (t, col) => {
-  const c = document.createElement("canvas"), x = c.getContext("2d"), H = 340, C = hexc(col), F = "900 236px ".concat(/[\u4e00-\u9fff]/.test(t) ? '"GameHan"' : '"GameLatin","GameHan"', ",sans-serif");
+  const c = document.createElement("canvas"), x = c.getContext("2d"), H = 340, C = hexc(col), F = "900 236px ".concat(/[\u4e00-\u9fff]/.test(t) ? zhFont(t) : '"GameLatin","GameHan"', ",sans-serif");
   x.font = F;
   const w = x.measureText(t).width;
   c.width = Math.ceil(w + 96);
@@ -96,7 +97,7 @@ const glyphArt = (t, col) => {
   x.fillStyle = g;
   x.fillText(t, X, Y);
   x.strokeStyle = g;
-  x.lineWidth = 5;
+  x.lineWidth = thin(t) ? 1.5 : 5;
   x.strokeText(t, X, Y);
   x.globalCompositeOperation = "source-atop";
   x.save();

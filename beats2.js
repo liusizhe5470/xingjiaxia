@@ -44,6 +44,7 @@ const volley = async (n) => {
   }
   await G.wait(0.95);
 };
+const PCOL = ["#7a62f2", "#1fa9d8", "#f0609a"];
 const PNT = { eye: [0, 2.3, 13.8], tgt: [0, 2, 0], fov: 0.56, shift: 0 };
 const splitOp = (t) => {
   const m = String(t).match(/^(\d+)([+\-~>_])(\d+)$/);
@@ -668,99 +669,156 @@ Object.assign(Beat, {
     else await bolts(3);
     return { t: o.seq ? SEQ[SEQ.length - 1] : t, sub: w, latin: w !== "zh" };
   },
-  /* 翻牌：字和图、数字和星星配成对 */
+  /* 翻卡片：一次只考一样。字一直亮在下面；翻开一张星星卡，看图、听音，再从字里把它找出来。
+     翻开的不会盖回去，不用记哪张在哪里。容易还是难，只看“几个字里挑一个” */
   async pair(o) {
-    const w = o.w, m = G.mon, IT = (w === "ma" ? unlike(o.it) : [...new Set(o.it)]).slice(0, 3).map(String);
+    const w = o.w, m = G.mon, g = Gear.of(w), K = (t) => w === "ma" ? ansId(t) : t, all = w === "ma" ? unlike(o.it).map(String) : apart(w, [...new Set(o.it.map(String))]), IT = all.slice(0, g < 0 ? 2 : 3);
+    const more = g < 1 ? [] : (w === "ma" ? shuffle(IT.flatMap((t) => rivals(t))) : Gear.sort(w, pick(IT), [.../* @__PURE__ */ new Set([...all.slice(3), ...(o.more || []).map(String), ...learned(w)])])).map(K).filter((v) => !IT.some((t) => K(t) === v || clash(w, t, v))).slice(0, 1);
     Cam.to(PNT, 0.6);
     G.dim = 0.6;
     m.play(MA.think);
-    const box = el("div", "prs"), C = shuffle(IT.flatMap((t) => [[t, 0], [t, 1]])).map(([t, k], i) => {
+    const box = el("div", "prs"), C = shuffle(IT).map((t, i) => {
       const b = el("button", "pc"), a = el("span", "pa " + w), z = el("span", "pz");
-      a.append(w === "ma" && kind(t) !== "num" ? k || kind(t) === "shp" ? aEl(t) : qEl(t, "ex") : k ? meanEl(w, t) : el("b", w === "en" && t.length > 5 ? "w6" : w === "en" && t.length > 3 ? "w4" : "", t));
+      shades(z, "--p", PCOL[i % 3]);
+      a.append(w !== "ma" || kind(t) === "num" ? meanEl(w, t) : kind(t) === "shp" ? aEl(t) : qEl(t, "ex"));
       z.append(starSvg());
       b.append(a, z);
       b._v = t;
-      b._k = k;
-      b.style.animationDelay = i * 0.06 + "s";
-      b.setAttribute("aria-label", "卡片");
+      b.style.animationDelay = i * 0.1 + "s";
+      b.setAttribute("aria-label", "星星卡");
       return b;
+    }), bx = el("div", "gops rest"), F = shuffle([...IT.map(K), ...more]).map((v, i) => {
+      const e = el("button", "gop " + w);
+      shades(e, "--b", BC5[i % 5]);
+      e.append(face(w, v));
+      e._v = v;
+      e.style.animationDelay = 0.3 + i * 0.09 + "s";
+      return e;
     });
+    bx.classList.add("n" + F.length);
+    bx.append(...F);
     box.append(...C);
     $("play").append(box);
+    Tray.set(bx);
     Snd.play("card", 0.5, 1.4);
-    say("pair");
-    await G.wait(0.6);
-    C.forEach((b) => b.classList.add("up"));
-    await G.wait(IT.length > 2 ? 2.6 : 2);
-    C.forEach((b) => b.classList.remove("up"));
-    Snd.play("swish", 0.5, 1.2);
-    await G.wait(0.4);
-    let open = [], left = IT.length, lock = false, idle = 0, tries = 0;
+    let cur = null, left = IT.length, bad = 0, aid = false, hold = false, idle = 0, rep = 0;
+    const ask = () => say(cur ? findL(w, cur._v) : left < IT.length ? "pair2" : "pair"), right = () => F.find((e) => !e._ok && e._v === K(cur._v)), nudge = (e) => {
+      e.classList.remove("no");
+      void e.offsetWidth;
+      e.classList.add("no");
+    };
+    ask();
     await new Promise((done) => {
       const off = G.on((dt) => {
+        if (hold) return;
         idle += dt;
-        if (idle > 6 && !Hand.fn) {
-          const b = open[0] ? C.find((x) => x._v === open[0]._v && x !== open[0]) : C.find((x) => !x._ok);
-          if (b) Hand.at(b);
+        if (!Hand.fn && idle > (cur ? bad ? 2.6 : (w === "ma" ? 10 : 7) * Gear.slow(w, cur._v) : left === IT.length ? 2.4 : 3.6)) {
+          if (cur && !bad) aid = true;
+          const e = cur ? right() : C.find((b) => !b._ok);
+          if (e) Hand.at(e);
         }
-        if (idle > 14) idle = 6.5;
+        if (idle > 13) {
+          idle = 5;
+          if (rep++ < 3) ask();
+        }
       });
       C.forEach((b) => tap(b, async () => {
-        if (lock || b._ok || open.includes(b)) return;
+        if (hold || b._ok) return;
         idle = 0;
         Hand.off();
-        b.classList.add("up");
-        Snd.play("swish", 0.5, 1.5);
-        open.push(b);
-        if (open.length < 2) return;
-        lock = true;
-        const [x, y] = open;
-        await G.wait(0.45);
-        if (x._v === y._v) {
-          x._ok = y._ok = 1;
-          Snd.play("ok", 0.8, 1 + (IT.length - left) * 0.12);
-          x.classList.add("ok");
-          y.classList.add("ok");
-          Learn.mark(w, x._v, w === "ma" ? showT(x._v) : x._v, 0, 0);
-          left--;
-          say(nm(w, x._v), { show: false });
-          await G.wait(0.3);
-          await heard(1);
-          await G.wait(0.45);
-          await hush(1.6);
-          [x, y].forEach((z) => {
-            orbFly(z, () => {
-              const p = E.project(m.sp.belly(m));
-              return [p[0], p[1]];
-            }, 0.35);
-            z.classList.add("gone");
-          });
-          await G.wait(0.36);
-          hurt({ big: !left, soft: !!left, v: 0.8, clip: left ? CL.poke : CL.flip });
-          lock = false;
-          open = [];
-          if (!left) {
-            off();
-            await G.wait(0.7);
-            done();
+        if (cur) {
+          if (b !== cur) {
+            nudge(b);
+            Snd.play("tap", 0.6);
           }
-        } else {
-          tries++;
-          await G.wait(0.75);
-          x.classList.remove("up");
-          y.classList.remove("up");
-          Snd.play("swish", 0.35, 1);
-          await G.wait(0.25);
-          lock = false;
-          open = [];
+          ask();
+          return;
         }
+        hold = true;
+        cur = b;
+        bad = rep = 0;
+        aid = false;
+        Voice.stop();
+        box.classList.add("pon");
+        b.classList.add("up", "on");
+        Snd.play("swish", 0.7, 1.4);
+        Snd.play("magic", 0.35, 1.6);
+        await G.wait(0.3);
+        FX.stars(E.unproject(...ctr(b), 1.5), 8, { s: 0.8 });
+        await Gear.cheer();
+        await Gear.teach(w, b._v);
+        ask();
+        await heard(1.5);
+        bx.classList.remove("rest");
+        idle = 0;
+        hold = false;
+      }));
+      F.forEach((e) => tap(e, async () => {
+        if (hold || e._ok) return;
+        idle = 0;
+        Hand.off();
+        if (!cur) {
+          Snd.play("tap", 0.6);
+          C.forEach((b2) => {
+            if (!b2._ok) nudge(b2);
+          });
+          idle = 9;
+          return;
+        }
+        const t = cur._v;
+        if (e._v !== K(t)) {
+          const n2 = ++bad;
+          nudge(e);
+          Snd.play("no", 0.7);
+          m.say("laugh", 0.5);
+          await say("x_no", { min: 0.5 });
+          if (cur && cur._v === t && bad === n2 && !hold) ask();
+          return;
+        }
+        hold = true;
+        const b = cur, n = F.filter((z) => !z._ok).length, p = el("span", "plb");
+        e._ok = b._ok = 1;
+        left--;
+        Learn.mark(w, t, w === "ma" ? showT(t) : t, Math.min(2, bad), n < 2 || aid && !bad ? 0 : 1);
+        Snd.play("ok", 0.8, 1 + (IT.length - left - 1) * 0.12);
+        e.classList.add("win");
+        await G.wait(0.14);
+        p.append(e.firstChild.cloneNode(true));
+        b.append(p);
+        await orbFly2(e, ctr(p));
+        p.classList.add("in");
+        b.classList.add("ok");
+        Snd.play("pop", 0.9, 1.2);
+        FX.stars(E.unproject(...ctr(p), 1.5), 8);
+        say(named(w, t), { min: 0.6 });
+        await heard(1);
+        await G.wait(0.7);
+        await hush(1.8);
+        orbFly(w === "ma" ? p : b, toMon, 0.35);
+        b.classList.add("gone");
+        await G.wait(0.36);
+        hurt({ big: !left, soft: !!left, v: 0.8, clip: left ? CL.poke : CL.flip });
+        cur = null;
+        box.classList.remove("pon");
+        bx.classList.add("rest");
+        if (!left) {
+          off();
+          await G.wait(0.7);
+          done();
+          return;
+        }
+        await G.wait(0.25);
+        idle = rep = 0;
+        hold = false;
+        ask();
       }));
     });
     box.remove();
     Hand.off();
+    Tray.off();
     G.dim = 1;
     await bolts(3);
-    return { t: textT(w, IT[0]), sub: w, latin: w !== "zh" };
+    return { t: textT(w, IT[0]), sub: w, latin: w !== "zh" && !(w === "ma" && kind(IT[0]) === "shp"), q: IT };
   }
 });
 const Charge = {
@@ -841,6 +899,19 @@ const fireW = async (w, t) => {
   }
 };
 const maTex = (t) => kind(t) === "clk" ? svgTex("m" + t, "0 0 100 102", clockIn(nums(t)[0]), 256) : svgTex("m" + t + Math.random(), "0 0 100 104", shapeIn(String(t).slice(1), pick(SPAL)), 256);
+const wdW = (t) => {
+  const x = wdW.x || (wdW.x = document.createElement("canvas").getContext("2d"));
+  x.font = '900 100px "GameLatin","GameHan",sans-serif';
+  return x.measureText(t).width / 100;
+}, longW = (b, t) => {
+  const m = wdW(t);
+  if (m > 2.66) {
+    b.classList.add("xl");
+    b.style.setProperty("--k", Math.min(1, 3.36 / m).toFixed(3));
+    b.style.setProperty("--kp", (2.66 / m).toFixed(3));
+  }
+  return b;
+};
 const wordEl = (t) => {
   const b = el("button", "rune en"), k = tagCol("en", t);
   shades(b, "--c", k);
@@ -848,7 +919,7 @@ const wordEl = (t) => {
   b._v = t;
   const e = el("b", t.length > 3 ? "l4" : "", t);
   b.append(e);
-  return b;
+  return t.length > 3 ? longW(b, t) : b;
 };
 const twoL = (t) => {
   const k = kind(t), m = nums(t);
@@ -873,8 +944,11 @@ const weaponEl = (w, t, o = {}) => {
   if (two) {
     e.className = "l6";
     e.replaceChildren(...two.map((x) => el("span", "", x)));
-  } else if (s.length > 2 && w === "ma") e.classList.add(s.length > 3 ? "l4" : "l3");
-  else if (s.length > 3) e.classList.add("l4");
+  } else if (s.length > 2 && w === "ma") e.classList.add(s.length > 5 ? "l7" : s.length > 3 ? "l4" : "l3");
+  else if (s.length > 3) {
+    e.classList.add("l4");
+    if (w === "en") longW(b, s);
+  }
   b.append(e);
   if (o.pic) b.append(picEl(picOf(w, t), "wp"));
   if (o.own) {

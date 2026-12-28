@@ -175,10 +175,12 @@ const Tray = {
 const orbFly = (from, to, dur = 0.4) => new Promise((res) => {
   const [x0, y0] = ctr(from), o = el("div", "orb"), i = from.querySelector("b,img");
   if (i) {
-    const c = i.cloneNode(true);
+    const c = i.cloneNode(true), n = c.textContent.length;
     c.removeAttribute("class");
+    if (n > 4) c.style.fontSize = 4 / n + "em";
     o.append(c);
   }
+  o.style.transform = "translate(".concat(x0, "px,").concat(y0, "px) scale(1.2)");
   $("play").append(o);
   G.tween(dur, (k) => {
     const [x1, y1] = to();

@@ -1,5 +1,5 @@
 "use strict";
-const SKYS = ["sky_day", "sky", "sky_lava"], SKYR = [0, "sky_farm", "sky_sea", "sky_jungle", "sky_candy", "sky_space"], skyOf = (ch) => (SKYR[ch / 3 | 0] || SKYS[ch]) + ".webp", PAGES = ["isle", "map", "bag", "loot", "card", "rest", "pet", "tale", "book"];
+const SKYS = ["sky_day", "sky", "sky_lava"], SKYR = [0, "sky_farm", "sky_sea", "sky_jungle", "sky_candy", "sky_space", "sky_ice", "sky_toy", "sky_cloud"], skyOf = (ch) => (SKYR[ch / 3 | 0] || SKYS[ch]) + ".webp", PAGES = ["isle", "map", "bag", "loot", "card", "rest", "pet", "tale", "book"];
 const page = (id) => {
   PAGES.forEach((k) => {
     $(k).hidden = k !== id;
@@ -67,7 +67,10 @@ const DECO = [
   [["coral", 6, 86, 18], ["weed", 95, 78, 22], ["octo", 90, 93, 13], ["shell", 18, 96, 9], ["turtle", 5, 34, 12], ["tropic", 96, 30, 9]],
   [["volcano", 7, 84, 20], ["palm", 95, 77, 20], ["sauro", 88, 92, 15], ["fern", 19, 95, 12], ["mush", 97, 95, 9], ["parrot", 4, 32, 11]],
   [["castle", 7, 83, 20], ["icecream", 95, 79, 16], ["donut", 88, 93, 12], ["cupcake", 19, 95, 12], ["candy", 97, 95, 9], ["lolly", 4, 32, 13]],
-  [["rocket", 7, 82, 19], ["ufo", 95, 77, 16], ["earth", 88, 92, 14], ["sat", 19, 94, 13], ["gem", 97, 95, 9], ["ringed", 4, 32, 14]]
+  [["rocket", 7, 82, 19], ["ufo", 95, 77, 16], ["earth", 88, 92, 14], ["sat", 19, 94, 13], ["gem", 97, 95, 9], ["ringed", 4, 32, 14]],
+  [["igloo", 7, 85, 21], ["pine", 95, 77, 21], ["penguin", 88, 92, 14], ["snowm", 19, 94, 14], ["icecube", 97, 95, 9], ["snowfl", 4, 32, 11]],
+  [["ttrain", 7, 86, 20], ["blocks", 95, 79, 18], ["tbear", 88, 92, 15], ["yoyo", 19, 95, 10], ["dice", 97, 95, 8], ["kite", 4, 30, 14]],
+  [["chouse", 7, 84, 21], ["rainbow", 95, 80, 19], ["csheep", 88, 93, 15], ["cloud", 19, 95, 13], ["cloud", 98, 95, 10], ["airballoon", 4, 30, 15]]
 ];
 G.map = (w, ch, kv) => {
   G.clean(kv);
@@ -82,7 +85,7 @@ G.map = (w, ch, kv) => {
   $("map").style.setProperty("--sky", "url(".concat(skyOf(ch), ")"));
   $("map").className = "full m" + ch + " r" + rg;
   $("mt").textContent = WORLD[w].ch[ch];
-  $("mrg").textContent = (termOf(ch) ? e ? "Part 2 · " : "第 2 期 · " : "") + REGION[rg][e ? 1 : 0];
+  $("mrg").textContent = (termOf(ch) ? e ? "Part ".concat(termOf(ch) + 1, " · ") : "第 ".concat(termOf(ch) + 1, " 期 · ") : "") + REGION[rg][e ? 1 : 0];
   $("mprev").disabled = ch === 0;
   $("mnext").disabled = ch === NCP - 1;
   bagN($("mbag"));
@@ -171,7 +174,7 @@ G.map = (w, ch, kv) => {
     }
     if (i === now && !lk) {
       const f = el("img", "nh");
-      f.src = "hface.webp";
+      Suit.im(f, "face");
       f.alt = "";
       b.append(f);
     }
@@ -232,6 +235,7 @@ G.loot = async (L) => {
   G.phase = "loot";
   page("loot");
   bagN($("lbag"));
+  Suit.ahead();
   const box = $("lot"), ch = $("chest"), hd = $("loth");
   box.innerHTML = "";
   ch.className = "";
@@ -270,7 +274,7 @@ G.loot = async (L) => {
     const C = av.map((t, i) => {
       const b2 = weaponEl(w, t, { pic: w !== "ma" });
       b2.style.animationDelay = i * 0.1 + "s";
-      if (w === "ma" && !twoL(t) && isN(t) && kind(t) !== "buy") b2.append(numPic(t, "tiny"));
+      if (w === "ma" && !twoL(t) && isN(t) && kind(t) !== "buy" && kind(t) !== "tri") b2.append(numPic(t, "tiny"));
       return b2;
     });
     box.append(...C);
@@ -303,8 +307,9 @@ G.reward = async (L, miss) => {
   if (!L.daily) Save.pass(w, L.i, st);
   Play.flush();
   const got = await G.loot(L), c1 = City.chap(w);
+  if (Suit.due()) await Suit.show();
   if (c1 > c0) {
-    await (c1 > TCP ? Sky9.back(w, Math.max(0, c0 - TCP), c1 - TCP, key) : Tale.back(w, c0, c1, key));
+    await (c1 > TCP * 2 ? Arc.back(w, Math.max(0, c0 - TCP * 2), c1 - TCP * 2, key) : c1 > TCP ? Sky9.back(w, Math.max(0, c0 - TCP), c1 - TCP, key) : Tale.back(w, c0, c1, key));
     if (BOOKS[w] && BOOKS[w][c1 - 1] && !Book.n(w, c1 - 1) && !Eye.over()) {
       await Book.open(w, c1 - 1, { gift: 1 });
       Book.after(key, L);
@@ -338,7 +343,7 @@ G.reward = async (L, miss) => {
   $("again").hidden = last;
   {
     const rk = Rank.of(owned()), b = $("cbag");
-    Rank.wear();
+    Suit.sync();
     bagN(b);
     b.classList.toggle("up", rk.k > 0 && !S.look.includes("rk" + rk.k));
     b.onclick = () => {
@@ -460,12 +465,12 @@ const Ahead = {
   // 一关要用的。now 是马上就要玩：直接放好
   level(L, now) {
     const w = L.w, P = placeOf(L.mon, L.rg), f = SPEC[L.mon].file, X = ["toys", "xs", w === "zh" ? "xz" : "xe"].slice(0, w === "ma" ? 2 : 3), S = Snd.files(songOf(L));
-    return [...now ? [() => Xf.get(w), () => Mons.get(L.mon)] : [...X.filter((n) => !Xf.p[n]).map((n) => () => Ahead.pre(n + ".bin")), () => Mons.p[L.mon] || Ahead.pre(f)], () => Pack.take(Pack.of(w, L.it, L)), () => W.warm(P), () => Pic.need(w, L.it), () => Snd.grp("sfx"), () => Snd.grp("vox"), () => now ? Snd.need(songOf(L)) : Promise.all(S.filter((n) => !Snd.got[n]).map((n) => Ahead.pre("snd/".concat(n, ".mp3")))), () => Snd.grp("zoo"), () => Snd.grp("sup"), ...L.cp >= TCP && !(Save.d.tale > 1) ? [() => Pack.take(["t1"])] : [], ...L.rev && !L.daily ? [() => Pack.take([L.cp >= TCP ? "u" : "t"])] : [], ...L.rev && BOOKS[w] && BOOKS[w][L.cp] ? [() => Pack.take(["bw", "b" + w + L.cp]), ...Book.places(w, L.cp).map((p) => () => W.warm(p)), () => Mons.p[BOOKS[w][L.cp].m] || Ahead.pre(SPEC[BOOKS[w][L.cp].m].file)] : []];
+    return [...now ? [() => Xf.get(w), () => Mons.get(L.mon)] : [...X.filter((n) => !Xf.p[n]).map((n) => () => Ahead.pre(n + ".bin")), () => Mons.p[L.mon] || Ahead.pre(f)], () => Pack.take(Pack.of(w, L.it, L)), () => W.warm(P), () => Pic.need(w, L.it), () => Snd.grp("sfx"), () => Snd.grp("vox"), () => now ? Snd.need(songOf(L)) : Promise.all(S.filter((n) => !Snd.got[n]).map((n) => Ahead.pre("snd/".concat(n, ".mp3")))), () => Snd.grp("zoo"), () => Snd.grp("sup"), () => Suit.cuts(), ...storyOf(L) ? [() => Pack.take([storyOf(L)])] : [], ...L.rev && !L.daily ? [() => Pack.take([L.cp >= TCP * 2 ? "br" : L.cp >= TCP ? "u" : "t"])] : [], ...L.rev && BOOKS[w] && BOOKS[w][L.cp] ? [() => Pack.take(["bw", "b" + w + L.cp]), ...Book.places(w, L.cp).map((p) => () => W.warm(p)), () => Mons.p[BOOKS[w][L.cp].m] || Ahead.pre(SPEC[BOOKS[w][L.cp].m].file)] : []];
   },
   // 正在打第 i 关：取第 i+1 关的，再取每天都用得到的几样小东西
   next(L) {
     if (window.APK) return;
     const n = L.i !== void 0 && !L.daily && L.i + 1 < NLV ? Tmr.swap(level(L.w, L.i + 1), 1) : null;
-    Ahead.run([() => Snd.need("boss"), () => Snd.grp("win"), ...n ? Ahead.level(n) : [], () => Pack.take(["ar"]), ...SUBS.some((w) => Pet.can(w)) ? [() => Pack.take(["ap"]), () => W.warm("farm")] : [], () => Pack.take(["as"])]);
+    Ahead.run([() => Snd.need("boss"), () => Snd.grp("win"), ...n ? Ahead.level(n) : [], () => Pack.take(["ar"]), ...SUBS.some((w) => Pet.can(w)) ? [() => Pack.take(["ap"]), () => W.warm("farm")] : [], () => Pack.take(["as"]), () => Suit.ahead()]);
   }
 };

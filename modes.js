@@ -895,7 +895,7 @@ Object.assign(Beat, {
         G_.append(e);
       }
       const he = el("img", "mzh");
-      he.src = "hface.webp";
+      Suit.im(he, "face");
       he.alt = "";
       const mo = el("img", "mzm");
       mo.src = "mon".concat(G.mon.sp.id + 1, ".webp");
@@ -903,7 +903,7 @@ Object.assign(Beat, {
       b.append(he, G_, mo);
       G_.append(el("i", "wlk"));
       const wk = G_.lastChild, wi = el("img");
-      wi.src = "hface.webp";
+      Suit.im(wi, "face");
       wi.alt = "";
       wk.append(wi);
       wk.hidden = true;
@@ -980,7 +980,7 @@ Object.assign(Beat, {
       x.lineTo(S, S / 2);
       x.stroke();
       x.setLineDash([]);
-      x.font = "900 ".concat(S * 0.8, 'px "GameHan",sans-serif');
+      x.font = "900 ".concat(S * 0.8, 'px "GameZi","GameHan",sans-serif');
       x.textAlign = "center";
       x.textBaseline = "middle";
       const g = x.createLinearGradient(0, 40, 0, S - 40);

@@ -206,7 +206,7 @@ class Hero extends Actor {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.rb);
     this.rd = new Float32Array(2 * 10 * 3 * 11);
     gl.bufferData(gl.ARRAY_BUFFER, this.rd.byteLength, gl.DYNAMIC_DRAW);
-    [[0, 3, 0], [1, 3, 12], [2, 1, 24], [3, 4, 28]].forEach(([l, n, o]) => {
+    [[0, 3, 0], [1, 2, 12], [2, 2, 20], [3, 4, 28]].forEach(([l, n, o]) => {
       gl.enableVertexAttribArray(l);
       gl.vertexAttribPointer(l, n, gl.FLOAT, false, 44, o);
     });
@@ -328,9 +328,18 @@ class Hero extends Actor {
         D[o] = p[0] + sd[0] * wd * c + nn[0] * cr - tg[0] * notch;
         D[o + 1] = p[1] + sd[1] * wd * c + nn[1] * cr - tg[1] * notch;
         D[o + 2] = p[2] + sd[2] * wd * c + nn[2] * cr - tg[2] * notch;
-        D[o + 3] = nn[0] + sd[0] * c * 0.35;
-        D[o + 4] = nn[1] + sd[1] * c * 0.35;
-        D[o + 5] = nn[2] + sd[2] * c * 0.35;
+        {
+          const v = [0, 1, 2].map((q) => nn[q] + sd[q] * c * 0.35), l = Math.abs(v[0]) + Math.abs(v[1]) + Math.abs(v[2]) || 1;
+          let x = v[0] / l, y = v[1] / l;
+          if (v[2] < 0) {
+            const x0 = x;
+            x = (1 - Math.abs(y)) * (x0 < 0 ? -1 : 1);
+            y = (1 - Math.abs(x0)) * (y < 0 ? -1 : 1);
+          }
+          D[o + 3] = x * 0.5 + 0.5;
+          D[o + 4] = y * 0.5 + 0.5;
+          D[o + 5] = 0.25;
+        }
         D[o + 6] = lerp(0.55, 1, i / 5);
         const g = i > 7 ? 1 : 0;
         D[o + 7] = lerp(0.1, 0.22, i / 9);
@@ -365,7 +374,7 @@ class Hero extends Actor {
     o.emi = 1 + this.charge * 1.5;
     if (p.mat === 4) o.dt = [2.6, 2.6, 2.6, 0.3];
     else if (p.mat === 2) o.dt = [8, 8, 8, 0.2];
-    if (p.n === "scarf" && Rank.tier) o.tint = [...Rank.col(2, 1, this.t), 0.92];
+    if (p.n === "scarf" && Rank.tier && !Suit.k) o.tint = [...Rank.col(2, 1, this.t), 0.92];
     return o;
   }
 }
@@ -444,7 +453,7 @@ const FX = {
   puff(p, n = 10, o = {}) {
     for (let i = 0; i < n; i++) {
       const a = rand(6.283), v = rand(0.8, o.v || 2.6);
-      E.spawn({ p: [p[0] + Math.cos(a) * 0.2, p[1] + rand(0, 0.15), p[2] + Math.sin(a) * 0.2], v: [Math.cos(a) * v, rand(0.2, 0.9), Math.sin(a) * v], img: 4, s: rand(0.2, 0.4) * (o.s || 1), s2: rand(0.6, 1.1) * (o.s || 1), life: rand(0.6, 1.2), c: o.c || [0.93, 0.76, 0.74], a: 0.75, add: 0, drag: 2.6, vr: rand(-1, 1), rot: rand(6), fade: (k) => (1 - k) * (1 - k) });
+      E.spawn({ p: [p[0] + Math.cos(a) * 0.2, p[1] + rand(0, 0.15), p[2] + Math.sin(a) * 0.2], v: [Math.cos(a) * v, rand(0.2, 0.9), Math.sin(a) * v], img: 4, s: rand(0.2, 0.4) * (o.s || 1), s2: rand(0.6, 1.1) * (o.s || 1), life: rand(0.6, 1.2), c: o.c || W.dust || [0.93, 0.76, 0.74], a: 0.75, add: 0, drag: 2.6, vr: rand(-1, 1), rot: rand(6), fade: (k) => (1 - k) * (1 - k) });
     }
   },
   flash(p, s = 2, c = [1, 0.85, 0.5], life = 0.3) {

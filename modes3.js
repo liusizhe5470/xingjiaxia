@@ -160,7 +160,7 @@ Object.assign(Beat, {
   async cake(o) {
     const q = Quest(o, o.need || 4), { w, m } = q;
     m.play(MA.think);
-    const b = board("cakb"), sv = svgEl("0 0 200 226", "", "cks"), box = el("div", "lays"), on = [], draw = (top) => {
+    const b = board("cakb"), sv = svgEl("0 0 200 226", "", "cakv"), box = el("div", "lays"), on = [], draw = (top) => {
       sv.innerHTML = cakeIn(on, top);
     };
     draw();
@@ -374,7 +374,7 @@ Object.assign(Beat, {
       const e = el("span", "gcd"), p = el("span", "gpc");
       if (w === "ma") p.append(aEl(t));
       else if (!(w === "zh" && NOPIC.has(t))) p.append(meanEl(w, t));
-      else e.classList.add("np");
+      else e.classList.add("nop_");
       e.append(p);
       if (w !== "ma") e.append(face(w, t));
       e._v = t;
@@ -385,7 +385,7 @@ Object.assign(Beat, {
     b.append(st, c1, c2, el("i", "rod"));
     let last = null;
     while (q.n < q.need) {
-      const L = Gear.lv ? Gear.lv(w) : 0, n = Math.max(2, Math.min(4, 3 + (q.n > 1 && L >= 0 ? 1 : 0) + (L < 0 ? -1 : 0))), pool = [...q.IT, ...shuffle((o.more || []).map(String).filter((t) => !q.IT.includes(t) && !(w === "ma" && !["num", "shp", "clk"].includes(kind(t)))))], S = [];
+      const n = [2, 2, q.n ? 3 : 2, 3, q.n > 1 ? 4 : 3][Gear.of(w) + 2], pool = [...q.IT, ...shuffle((o.more || []).map(String).filter((t) => !q.IT.includes(t) && !(w === "ma" && !["num", "shp", "clk"].includes(kind(t)))))], S = [];
       for (const t of [...shuffle(q.IT), ...pool]) if (S.length < n && !S.some((x) => w === "ma" ? ansId(x) === ansId(t) : x === t || clash(w, x, t))) S.push(t);
       if (S.length < 2) break;
       const T = shuffle(S.filter((t) => t !== last && q.IT.includes(t)))[0] || S[0];

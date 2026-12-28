@@ -3,7 +3,7 @@ const Sup = {
   el: (w, t) => w === "ma" ? "s" : tagOf(w, t) || "s",
   /* 一个有材质的大字：火是烧起来的，水有波纹，石头有裂缝 */
   art(t, e, H = 460) {
-    const c = document.createElement("canvas"), x = c.getContext("2d"), zh = /[\u4e00-\u9fff]/.test(t), f = "900 ".concat(H * 0.7, "px ").concat(zh ? '"GameHan"' : '"GameLatin","GameHan"', ",sans-serif"), V = VXC[e], S = VXS[e], rgb = (a) => "rgb(".concat(a.map((v) => Math.round(clamp(v) * 255)).join(","), ")"), mixa = (a, b, k2) => a.map((v, i) => lerp(v, b[i], k2));
+    const c = document.createElement("canvas"), x = c.getContext("2d"), zh = /[\u4e00-\u9fff]/.test(t), f = "900 ".concat(H * 0.7, "px ").concat(zh ? zhFont(t) : '"GameLatin","GameHan"', ",sans-serif"), V = VXC[e], S = VXS[e], rgb = (a) => "rgb(".concat(a.map((v) => Math.round(clamp(v) * 255)).join(","), ")"), mixa = (a, b, k2) => a.map((v, i) => lerp(v, b[i], k2));
     x.font = f;
     const w = x.measureText(t).width;
     c.width = Math.ceil(w + H * 0.42);
@@ -32,8 +32,8 @@ const Sup = {
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.lineJoin = "round";
-    g.lineWidth = H * 0.018;
-    const q = g.createLinearGradient(0, Y - H * 0.33, 0, Y + H * 0.33), body = { h: [[1, 0.93, 0.45], [1, 0.52, 0.06], [0.86, 0.1, 0.04]], w: [[0.62, 0.95, 1], [0.1, 0.56, 1], [0.05, 0.2, 0.78]], k: [[1, 0.9, 0.66], [0.86, 0.58, 0.34], [0.46, 0.26, 0.2]], a: [[0.8, 1, 0.95], [0.14, 0.8, 0.76], [0.03, 0.46, 0.58]], f: [[1, 0.92, 0.45], [1, 0.45, 0.6], [0.86, 0.16, 0.56]], s: [[1, 0.97, 0.6], [1, 0.74, 0.1], [0.95, 0.42, 0.06]] }[e];
+    g.lineWidth = H * (thin(t) ? 3e-3 : zh ? 0.01 : 0.018);
+    const q = g.createLinearGradient(0, Y - H * 0.33, 0, Y + H * 0.33), body = { h: [[1, 0.84, 0.26], [1, 0.5, 0.06], [0.86, 0.1, 0.04]], w: [[0.36, 0.84, 1], [0.1, 0.54, 1], [0.05, 0.2, 0.78]], k: [[1, 0.82, 0.5], [0.84, 0.54, 0.3], [0.46, 0.26, 0.2]], a: [[0.44, 0.95, 0.84], [0.12, 0.76, 0.73], [0.03, 0.46, 0.58]], f: [[1, 0.84, 0.3], [1, 0.43, 0.58], [0.86, 0.16, 0.56]], s: [[1, 0.88, 0.3], [1, 0.68, 0.08], [0.95, 0.42, 0.06]] }[e];
     body.forEach((b, i) => q.addColorStop(i / 2, rgb(b)));
     g.fillStyle = g.strokeStyle = q;
     g.fillText(t, X, Y);
@@ -42,7 +42,7 @@ const Sup = {
     const r = rng(hashT(t) + 3), W_ = c.width;
     if (e === "h") for (let i = 0; i < 26; i++) {
       const a = r() * W_, b = Y + H * (0.4 - r() * 0.16), h = H * (0.2 + r() * 0.46), z = H * (0.03 + r() * 0.05);
-      g.fillStyle = i % 3 ? "rgba(255,214,70,.50)" : "rgba(255,250,190,.60)";
+      g.fillStyle = thin(t) ? i % 3 ? "rgba(255,214,70,.30)" : "rgba(255,240,150,.26)" : i % 3 ? "rgba(255,214,70,.50)" : "rgba(255,250,190,.60)";
       g.beginPath();
       g.moveTo(a - z, b);
       g.quadraticCurveTo(a - z * 1.3, b - h * 0.5, a + z * (r() - 0.5) * 2, b - h);
@@ -98,7 +98,7 @@ const Sup = {
       g.fill();
     }
     const hl = g.createLinearGradient(0, Y - H * 0.36, 0, Y + H * 0.02);
-    hl.addColorStop(0, "rgba(255,255,255,.62)");
+    hl.addColorStop(0, "rgba(255,255,255,".concat(zh ? 0.22 : 0.62, ")"));
     hl.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = hl;
     g.fillRect(0, 0, W_, Y + H * 0.02);
@@ -114,8 +114,10 @@ const Sup = {
     const tex = pic || (n ? Sup.tex(w, t, e) : await maTex(t));
     const q = Stk.add(tex, { p, s: 0.01, nosh: 1 });
     if (!pic && n) q.w = tex.asp;
+    q.tx = !pic;
     return q;
   },
+  // tx：上面是字，转的时候不能转到背面（会变成反字）
   say: (w, t) => say(w === "zh" ? "c" + t : w === "en" ? "c_" + t : isN(t) ? "n" + val(t) : "x" + t),
   env0: null,
   // 人物身上的光也跟着变色
@@ -148,7 +150,8 @@ const Sup = {
   async cut(w, t, e) {
     const S = VXS[e], rgb = (a, k = 1) => "rgba(".concat(a.map((v) => Math.round(v * 255)).join(","), ",").concat(k, ")"), P = E.asp < 1, b = el("div", "cut" + (P ? " up" : "")), hero = el("img", "ch"), word = el("div", "cw"), up = el("i", "eg"), lo = el("i", "eg"), n = Sup.txt(w, t);
     b.style.background = "linear-gradient(100deg,".concat(rgb(S[0]), " 0%,").concat(rgb(S[1]), " 46%,").concat(rgb(S[2]), " 72%,").concat(rgb(S[1]), " 100%)");
-    hero.src = "t/cut_".concat(e, ".webp");
+    Suit.im(hero, "cut_" + e);
+    if (Suit.k) hero.classList.add("su");
     hero.alt = "";
     for (let i = 0; i < 15; i++) {
       const l = el("i", "cl");
@@ -163,7 +166,7 @@ const Sup = {
     if (n) {
       const c = Sup.art(n, e, 520);
       c.className = "cc";
-      if (c.width > c.height * 1.6) word.classList.add("wd");
+      if (c.width > c.height * 1.25) word.classList.add("wd");
       word.append(c);
     } else word.append(aEl(t));
     const pn = w === "ma" ? null : picOf(w, t);
@@ -326,7 +329,7 @@ const Sup = {
       T.concat(halo).forEach((z) => {
         z.p = [...p];
       });
-      q.r[2] = o.spin ? -k * o.spin : Math.sin(k * 20) * 0.12;
+      q.r[2] = o.spin && !q.tx ? -k * o.spin : Math.sin(k * 20) * 0.12;
       if (o.s) q.s = o.s(k);
       E.env.pl = [...p, 0.1];
       E.env.plc = c[3].map((v) => v * 2.4);
@@ -712,7 +715,7 @@ const Sup = {
       await G.tween(0.85, (k) => {
         q.p = [hx + 0.55, lerp(1.6, 4.05, ease.out(k)), 0.9];
         q.s = lerp(0.05, 1.35, Math.min(1, k * 1.25));
-        q.r[1] = (1 - k) * -7;
+        q.r[1] = q.tx ? Math.sin(k * 9) * (1 - k) * 0.8 : (1 - k) * -7;
         hl.p = cr.p = [...q.p];
       }, "lin");
       q.r[1] = 0;

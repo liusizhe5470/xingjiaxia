@@ -28,7 +28,7 @@ const Tale = {
   lit: /* @__PURE__ */ new Set(),
   up: 0,
   cam: { x: 0.5, y: 0.5, s: 1 },
-  AF: { wala: 0.9964, dong: 1.0875, hong: 1.3732, bobo: 0.8071, bao: 0.6107, gun: 1.1357, jia: 1.7643, ka: 0.9321, pot: 0.6643, pud: 0.8768, ali: 0.9946 },
+  AF: { wala: 0.9964, dong: 1.0875, hong: 1.3732, bobo: 0.8071, bao: 0.6107, gun: 1.1357, jia: 1.7643, ka: 0.9321, pot: 0.6643, pud: 0.8768, ali: 0.9946, xue: 1.0063, tuo: 1.234, lei: 0.9814 },
   // 画面：天、星星、月亮、城、水，前面是怪兽和星甲侠，最上面一层飘着灯
   build() {
     if (Tale.el) return;
@@ -86,6 +86,7 @@ const Tale = {
     Tale.fx.height = H;
     City.paint(Tale.ct, Tale.al);
     if (Sky9.on) Sky9.size();
+    if (Arc.on) Arc.size();
     Tale.look();
     for (const s of Tale.S) {
       s.h = H * s.h0;
@@ -135,7 +136,8 @@ const Tale = {
   who(n, o) {
     var _a;
     const d = el("div", "tlm"), im = el("img"), as = o.f ? Tale.AF[n] : Title.AS[n], h = Tale.H * o.h, w = h * as;
-    im.src = "t/".concat(o.f ? o.f > 1 ? "fn_" : "fr_" : "").concat(n, ".webp");
+    if (n === "hero") Suit.big(im);
+    else im.src = "t/".concat(o.f ? o.f > 1 ? "fn_" : "fr_" : "").concat(n, ".webp");
     im.alt = "";
     d.style.width = w + "px";
     d.style.height = h + "px";
@@ -183,6 +185,7 @@ const Tale = {
     g.clearRect(0, 0, Tale.W, Tale.H);
     g.globalCompositeOperation = "lighter";
     if (Sky9.on) Sky9.draw(g, dt);
+    if (Arc.on) Arc.draw(dt);
     const keep = [];
     for (const o of L) {
       o.t += dt;
@@ -250,6 +253,7 @@ const Tale = {
   },
   leave() {
     Sky9.show(false);
+    Arc.show(false);
     Tale.up = 0;
     if (Tale.off) {
       Tale.off();
@@ -289,7 +293,7 @@ const Tale = {
   /* ---------- 开头的故事 ---------- */
   async intro() {
     const all = new Set(Array.from({ length: 28 }, (_, i) => i + 1)), have = City.lit(), P = E.asp < 1, L = P ? [["bobo", 0.8, 0.44, 0.17, 1], ["hong", 0.2, 0.8, 0.16, 1], ["bao", 0.84, 0.86, 0.2, 3], ["dong", 0.5, 0.82, 0.16, 2], ["wala", 0.26, 0.98, 0.27, 4]] : [["bobo", 0.83, 0.42, 0.28, 1], ["hong", 0.62, 0.8, 0.3, 1], ["dong", 0.16, 0.9, 0.3, 2], ["bao", 0.9, 0.97, 0.36, 3], ["wala", 0.38, 1, 0.46, 4]];
-    if (!await Tale.enter(all, ["hero.webp", ...L.map((x) => x[0] + ".webp")])) return Tale.leave();
+    if (!await Tale.enter(all, [Suit.file(), ...L.map((x) => x[0] + ".webp")])) return Tale.leave();
     Save.each((d) => {
       d.tale = 1;
     });
@@ -511,7 +515,7 @@ const Tmr = {
     }
     return L;
   },
-  SW: { wala: [406, 408], dong: [449, 350], hong: [419, 257], bobo: [375, 400], bao: [248, 371], gun: [405, 346], jia: [459, 277], ka: [378, 405], pot: [241, 362], pud: [289, 329], ali: [283, 285] },
+  SW: { wala: [406, 408], dong: [449, 350], hong: [419, 257], bobo: [375, 400], bao: [248, 371], gun: [405, 346], jia: [459, 277], ka: [378, 405], pot: [241, 362], pud: [289, 329], ali: [283, 285], xue: [368, 311], tuo: [394, 299], lei: [337, 317] },
   // 地图上，今天第一关那座小岛后面藏着的影子
   pic(W_, H) {
     const k = Tmr.due(), [w, h] = Tmr.SW[k], d = el("span", "nsh"), a = el("img"), b = el("img");

@@ -228,7 +228,7 @@ const UI = {
     return play.call(this, c, o);
   };
 }
-const GROUPS = [["shin", "shcuff", "shring", "foot", "toe", "sole", "knee"], ["belt", "buckle", "bstar", "plates"], ["chest", "comet", "chstar", "pack", "packg", "scarf"], ["pad", "padrim"], ["gaunt", "cuff", "gring", "gfin", "fist"], ["helm", "visor", "frame", "chin", "sfin", "ear", "earstar"]];
+const GROUPS = [["shin", "shcuff", "shring", "foot", "toe", "sole", "knee"], ["belt", "buckle", "bstar", "plates"], ["chest", "comet", "chstar", "pack", "packg", "key", "orb", "flame", "scarf"], ["pad", "padrim"], ["gaunt", "cuff", "gring", "gfin", "fist"], ["helm", "visor", "frame", "chin", "sfin", "ear", "earstar"]];
 const FLYFROM = [[0.9, -0.8, 1.6], [0, -0.2, 2.4], [0, 0.4, 2.6], [1.8, 0.9, 0.3], [2, -0.3, 0.9], [0, 2.4, 0.8]];
 Hero.prototype.draw = function(u) {
   const A = this.asm;
@@ -240,9 +240,8 @@ Hero.prototype.draw = function(u) {
   A.forEach((k, g) => {
     if (k <= 0 || k >= 1) return;
     const q = 1 - k, f = FLYFROM[g];
-    for (const n of GROUPS[g]) {
-      const p = this.m.part[n];
-      if (!p) continue;
+    for (const p of this.m.parts) {
+      if (!GROUPS[g].includes(p.n)) continue;
       for (let m = 0; m < (p.jm >= 0 ? 2 : 1); m++) {
         const w = this.w[m ? p.jm : p.j];
         M4.trs(S, (m ? -1 : 1) * f[0] * q, f[1] * q, f[2] * q, q * 2.6, (m ? -1 : 1) * q * 3.4, 0, 1 + q * 0.5, 1 + q * 0.5, 1 + q * 0.5);
@@ -267,10 +266,13 @@ G.setAsm = (a) => {
     for (const n of L) if (h.fx[n]) h.fx[n].f = a[g] >= 1 ? h.gf[g] : 1;
   });
 };
-G.transform = async () => {
-  const h = G.hero, m = G.mon;
+G.transform = async (up) => {
+  if (!up) await Promise.race([Suit.sync(), new Promise((r) => setTimeout(r, 4e3))]);
+  const fresh = up || Suit.k && !Suit.seen(Suit.k);
+  const h = G.hero, m = G.mon, tall = up || Suit.k ? 1 : 0;
   W.theme("dusk");
   UI.bars(true);
+  UI.hud(false);
   m.vis = false;
   h.vis = true;
   h.pos = [0, 0, 0];
@@ -285,6 +287,38 @@ G.transform = async () => {
   h.ft.angry = 0.3;
   h.wind = 1.6;
   const a = [0, 0, 0, 0, 0, 0];
+  if (up) {
+    h.scarfOn = true;
+    h.ft.open = h.face.open = 1;
+    h.ft.smile = 1;
+    h.gf = [0, 0, 0, 0, 0, 0];
+    G.setAsm(null);
+    G.night = E.env.night = 0.6;
+    G.dim = E.env.dim = 0.7;
+    G.each = null;
+    Cam.to({ eye: [1.6, 1.5, 7.2], tgt: [0, 2, 0], fov: 0.7, shift: 0 }, 0);
+    h.play(HA.cheer);
+    Snd.play("yay", 0.8);
+    FX.stars([0, 1.9, 0.6], 14, { v: 5 });
+    await G.wait(0.9);
+    Snd.play("charge", 0.7, 1.3);
+    h.play(HA.tpose, { hold: true });
+    const glow = [1, 1, 1, 1, 1, 1];
+    G.setAsm(glow);
+    await G.tween(0.75, (k) => {
+      h.gf = h.gf.map(() => k);
+      G.setAsm(glow);
+      h.charge = k * 0.8;
+    });
+    h.charge = 0;
+    FX.flash([0, 1.8, 0.4], 5);
+    Snd.play("big", 0.5, 1.3);
+    await Suit.wear(up);
+    h.scarfOn = false;
+    h.gf = [1, 1, 1, 1, 1, 1];
+    h.ft.open = h.face.open = 0;
+    h.ft.smile = 0;
+  }
   G.setAsm(a);
   h.play(HA.tpose, { hold: true });
   G.night = 0.85;
@@ -304,13 +338,13 @@ G.transform = async () => {
     E.env.pl = [0, 1.4, 1.6, 0.12];
     E.env.plc = [0.7, 0.45, 0.25];
   };
-  await Cam.to({ eye: [-3.6, 0.7, 6.4], tgt: [0, 1.45, 0], fov: 0.62, shift: 0 }, 0);
-  Cam.to({ eye: [2.2, 1.1, 6.6], tgt: [0, 1.6, 0], fov: 0.6 }, 2, "lin");
+  await Cam.to({ eye: [-3.6, 0.7, 6.4], tgt: [0, 1.45 + 0.35 * tall, 0], fov: 0.62 + 0.1 * tall, shift: 0 }, 0);
+  Cam.to({ eye: [2.2, 1.1, 6.6], tgt: [0, 1.6 + 0.3 * tall, 0], fov: 0.6 + 0.1 * tall }, 2, "lin");
   await G.wait(0.65);
   for (let g = 0; g < 6; g++) {
     if (g === 1) ;
-    if (g === 3) Cam.to({ eye: [-1.6, 1.9, 5.6], tgt: [0, 1.85, 0], fov: 0.6 }, 1.1, "io");
-    if (g === 5) Cam.to({ eye: [0.5, 2.45, 4], tgt: [0, 2.35, 0], fov: 0.6 }, 0.7, "io");
+    if (g === 3) Cam.to({ eye: [-1.6, 1.9, 5.6], tgt: [0, 1.85 + 0.25 * tall, 0], fov: 0.6 + 0.1 * tall }, 1.1, "io");
+    if (g === 5) Cam.to({ eye: [0.5, 2.45, 4 + 0.5 * tall], tgt: [0, 2.35 + 0.35 * tall, 0], fov: 0.6 + 0.12 * tall }, 0.7, "io");
     G.tween(0.42, (k) => {
       a[g] = Math.min(k, 0.999);
       G.setAsm(a);
@@ -343,7 +377,7 @@ G.transform = async () => {
   G.each = null;
   E.env.plc = [0, 0, 0];
   h.play(HA.hero, { hold: true });
-  Cam.to({ eye: [-1.1, 0.75, 6.6], tgt: [0, 1.95, 0], fov: 0.62 }, 0.45, "out");
+  Cam.to({ eye: [-1.1, 0.75, 6.6], tgt: [0, 1.95 + 0.45 * tall, 0], fov: 0.62 + 0.16 * tall }, 0.45, "out");
   lines.a = 0.55;
   FX.flash([0, 1.9, -0.4], 5);
   FX.ring([0, 1.8, 0.5], 6);
@@ -352,9 +386,21 @@ G.transform = async () => {
   Cam.shake(0.9);
   G.dim = 0.6;
   Snd.play("big", 0.7);
-  UI.banner("星甲侠 登场！", 1.7);
-  await say("hero", { min: 1.4 });
-  await G.wait(0.5);
+  if (fresh) {
+    const k = Suit.k;
+    $("ban").classList.add("low");
+    UI.banner(G.sub === "en" ? "Level up!" : "".concat(Rank.N[k], "！"), 2.6);
+    FX.confetti(36);
+    Snd.play("yay", 0.6);
+    await say("sh_r" + k, { min: 2, show: false });
+    Suit.mark(k);
+    await G.wait(0.7);
+    $("ban").classList.remove("low");
+  } else {
+    UI.banner("星甲侠 登场！", 1.7);
+    await say("hero", { min: 1.4 });
+    await G.wait(0.5);
+  }
   G.tween(0.5, (k) => {
     rays.a = 0.42 * (1 - k);
     col.a = 0.3 * (1 - k);
@@ -1350,7 +1396,7 @@ G.play = async (L) => {
   const r0 = G.run;
   L.pool = poolOf(L);
   Mic.probe();
-  const pics = [...L.it, ...L.pool.own, ...L.pool.old], gang = foesOf(L).concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, L.it, L).concat(L.cp >= TCP && !L.daily && !(Save.d.tale > 1) && Pack.ks.has("t1") ? ["t1"] : []) : [];
+  const pics = [...L.it, ...L.pool.own, ...L.pool.old], gang = foesOf(L).concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, L.it, L).concat(storyOf(L) && Pack.ks.has(storyOf(L)) ? [storyOf(L)] : []) : [];
   Pack.take(Pack.of(L.w, [...L.pool.own, ...L.pool.old]));
   if (!Pack.all(vk) || !Mons.ok[key] || !Xf.ready(L.w) || !Pic.ready(L.w, pics) || !gang.every((k) => Mons.ok[k]) || !W.has(placeOf(key, L.rg))) {
     $("busy").hidden = false;
@@ -1366,8 +1412,8 @@ G.play = async (L) => {
     }
     $("busy").hidden = true;
   }
-  if (L.cp >= TCP && !L.daily && !(Save.d.tale > 1)) {
-    await Sky9.intro();
+  if (storyOf(L)) {
+    await (storyOf(L) === "t2" ? Arc : Sky9).intro();
     if (G.run !== r0) return;
     page("none");
   }
@@ -1533,7 +1579,8 @@ const Mons = {
     })());
   }
 };
-const PLACE = [null, "farm", "sea", "jungle", "candy", "space"], placeOf = (k, rg) => PLACE[rg] || SPEC[k].theme;
+const storyOf = (L) => L.daily ? "" : L.cp >= TCP * 2 && !(Save.d.tale > 2) ? "t2" : L.cp >= TCP && L.cp < TCP * 2 && !(Save.d.tale > 1) ? "t1" : "";
+const PLACE = [null, "farm", "sea", "jungle", "candy", "space", "ice", "toy", "cloud"], placeOf = (k, rg) => PLACE[rg] || SPEC[k].theme;
 Mons.none = () => {
   const f = () => {
   }, p = () => Promise.resolve();
@@ -1594,6 +1641,7 @@ G.clean = (kv) => {
   UI.duel(0);
   UI.skip(false);
   $("ban").innerHTML = "";
+  $("ban").classList.remove("low");
   $("vol").hidden = true;
   $("sfq").hidden = true;
   G.minHot = 0;
@@ -1628,7 +1676,7 @@ G.home = () => {
   page("title");
   bagN($("tbag"));
   Shout.card();
-  Rank.wear();
+  Suit.sync();
   G.night = E.env.night = 0.16;
   G.pow = E.env.pow = 0.85;
   W.waves.forEach((w, i) => {

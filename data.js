@@ -15,7 +15,16 @@ const DATA = {
     ["动起来", "走走路的走ck 坐坐下的坐dk 站站好的站dk 开开门的开xa 关关门的关xk 了来了的了of-", "坐下 车站 开门 关门 开花 走开", "小狗/坐下/了 爷爷/开门/了 花/开/了"],
     ["大森林", "树大树的树gk 林树林的林gk 虎老虎的虎ck 象大象的象dk 猴猴子的猴cf 熊小熊的熊ck", "树林 大树 小虎 大象 小猴 黑熊", "小猴/在/树上 大象/来/了 黑熊/爱/吃/鱼"],
     ["我的书包", "书看书的书sk 本本子的本dk 笔铅笔的笔sf 字写字的字dk 画画画的画pf 学上学的学ck", "书包 书本 画笔 大字 上学 画画", "我/爱/看书 姐姐/画/大象 哥哥/上学/了"],
-    ["比一比", "多很多的多rf 少很少的少ta 高高山的高za 长很长的长za 会我会的会dk 心开心的心kf", "多少 高山 开心 爱心 学会 不少", "小河/好/长 我/会/画画/了 大家/好/开心"]
+    ["比一比", "多很多的多rf 少很少的少ta 高高山的高za 长很长的长za 会我会的会dk 心开心的心kf", "多少 高山 开心 爱心 学会 不少", "小河/好/长 我/会/画画/了 大家/好/开心"],
+    ["我的样子", "头头发的头ck 耳耳朵的耳kf 牙牙齿的牙sk 左左手的左xa 右右手的右xa 中中间的中oh 男男孩的男ck 女女孩的女cf 孩小孩的孩kf 衣衣服的衣dk 帽帽子的帽da 鞋鞋子的鞋tk", "", ""],
+    ["小手真能干", "打打鼓的打ck 拍拍手的拍kf 拿拿来的拿xf 拉拉车的拉xa 推推箱子的推xk 抱抱抱的抱kf 洗洗手的洗ow 穿穿衣服的穿tf 玩好玩的玩bf 说说话的说ma 听听歌的听ma 唱唱歌的唱ma", "", ""],
+    ["我的家", "房房子的房dk 床小床的床ef 灯开灯的灯bh 窗窗户的窗ta 桌桌子的桌dk 伞雨伞的伞ow 进进来的进xk 出出去的出xa 回回家的回tf 起起床的起ya 睡睡觉的睡ea 梦做梦的梦ea", "", ""],
+    ["怪兽来啦", "怪怪兽的怪ck 兽怪兽的兽cf 王大王的王dh 力大力的力ck 叫大叫的叫ma 怕害怕的怕ea", "怪兽 大王 大力 大叫 不怕 火力", "怪兽/来/了 我/不/怕/怪兽 大王/跑/了"],
+    ["出门去", "路马路的路zk 桥小桥的桥dk 机飞机的机ya 过过马路的过cf 快快跑的快ca 慢慢走的慢cf", "马路 小桥 飞机 过河 快跑 慢走", "小马/过/河/了 飞机/在/天上/飞 小狗/快/小龟/慢"],
+    ["香香甜甜", "菜白菜的菜rf 糖糖果的糖rf 饼月饼的饼tk 茶喝茶的茶vh 杯水杯的杯dw 甜好甜的甜df", "白菜 糖果 月饼 花茶 水杯 甜瓜", "我/爱/吃/糖果 爷爷/有/花茶 月饼/好/甜"],
+    ["天上有什么", "雷打雷的雷lh 电电视的电lh 冰冰块的冰rw 光灯光的光bh 彩彩色的彩pf 虹彩虹的虹ba", "彩虹 日光 月光 冰山 雷雨 电车", "天上/有/彩虹 大家/看/月光 冰山/好/冷"],
+    ["生日快乐", "生生日的生dh 乐快乐的乐kf 歌唱歌的歌ma 年过年的年rh 新新车的新rh 送送给你的送ck", "生日 新年 唱歌 送花 快乐 新车", "我们/爱/唱歌 爸爸/送/我/新车 大家/新年/快乐"],
+    ["好朋友", "朋朋友的朋kf 友好友的友kf 谁是谁的谁da 这这里的这xk 很很好的很dk- 也也是的也rf-", "朋友 好友 这里 这个 很多 很好", "我们/是/朋友 这/是/谁 他/也/很/高"]
   ],
   en: [
     ["short a", "map:tf jam:df van:ck rat:cf bat:ya can:rk", "a/fat/rat the/van/can/go I/see/a/bat"],
@@ -32,7 +41,16 @@ const DATA = {
     ["let's move", "jump:dk walk:ck swim:vw dance:of climb:dk fly:ya", "I/can/jump a/fish/can/swim the/bird/can/fly"],
     ["get dressed", "shirt:ta dress:oa sock:tf shoe:tk coat:dh pants:tk", "a/red/dress I/see/a/blue/shirt put/on/your/coat"],
     ["on the road", "bike:ca train:ck truck:ck plane:ya stop:dk go:ch", "the/train/can/go a/big/truck stop/the/bike"],
-    ["party time", "party:rf gift:df song:ma happy:kf sing:ma friend:kf", "I/am/happy sing/a/song a/gift/for/you"]
+    ["party time", "party:rf gift:df song:ma happy:kf sing:ma friend:kf", "I/am/happy sing/a/song a/gift/for/you"],
+    ["my house", "house:dk door:dk window:ta chair:tk desk:dk lamp:bh sofa:dk clock:mk bell:mh soap:ow brush:sf bath:vw", ""],
+    ["what I can do", "eat:bf drink:vw sleep:ea read:dk write:sf draw:ph clap:kf kick:tk throw:tf push:xk pull:xf open:xa", ""],
+    ["more animals", "rabbit:cf mouse:cf deer:ca snake:cf owl:yf parrot:ya penguin:cw dolphin:vw seal:vw snail:ck spider:cf butterfly:ya", ""],
+    ["big and small", "big:zk small:zf tall:za long:za fast:ca slow:cf", "a/big/bear the/train/is/long a/fast/car"],
+    ["toy shop", "toy:kf doll:cf drum:mk kite:ya robot:ck balloon:ra", "I/like/my/robot a/red/balloon fly/a/kite"],
+    ["at school", "school:dk teacher:ca pencil:sh paper:va crayon:pf ruler:sk", "I/go/to/school a/red/crayon my/pencil/is/long"],
+    ["up in the sky", "cloud:va rainbow:bf storm:lh sunny:bh cold:vw warm:kh", "I/see/a/rainbow it/is/sunny a/white/cloud"],
+    ["how I feel", "sad:ew angry:vh tired:ek scared:ea sleepy:ea brave:ch", "I/am/not/scared the/baby/is/sleepy I/am/brave"],
+    ["fairy tale", "king:dk queen:bh castle:dk hero:ck magic:lh dragon:yh", "the/dragon/can/fly a/big/castle I/am/a/hero"]
   ],
   ma: [
     ["加加减减", "3+4 2+6 8-5 9-7 6+3 10-6"],
@@ -49,6 +67,15 @@ const DATA = {
     ["半点啦", "c2.5 c4.5 c7.5 c9.5 c11.5 c5.5"],
     ["更多图形", "@oval @diamond @moon @cross @ball @cube"],
     ["几十加几十", "20+10 30+20 40+30 30-10 50-20 70-30"],
-    ["十几加减", "13+4 11+5 15+3 17-4 19-5 16-4"]
+    ["十几加减", "13+4 11+5 15+3 17-4 19-5 16-4"],
+    ["凑十加法", "9+2 9+3 9+4 8+3 8+4 8+5 7+4 7+5 7+6 6+6 7+7 8+8"],
+    ["一百以内的数", "29 43 56 63 72 85 20+3 30+5 40+8 50+7 60+2 94"],
+    ["规律和立体图形", "6,8,10 12,14,16 5,7,9 40,50,60 70,75,80 20,18,16 @trapezoid @hexagon @cylinder @cone @box3 @pyramid"],
+    ["十几减几", "11-2 11-3 12-5 12-4 13-4 11-5"],
+    ["算一算，找零钱", "$10+2 $10+10 $20+5 $5-2 $10-4 $10-2"],
+    ["几个几", "2x2 3x2 4x2 5x2 3x5 4x5"],
+    ["分一分", "4/2 6/2 8/2 6/3 9/3 10/2"],
+    ["几点啦，几点半", "c5 c10 c2 c3.5 c8.5 c6.5"],
+    ["三个数连着算", "5+5+3 6+4+2 7+3+4 10-3-2 9-3-2 8-2-4"]
   ]
 };

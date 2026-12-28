@@ -62,7 +62,7 @@ DATA.en.forEach((r, j) => {
   }
 });
 const NOPIC = new Set(Object.keys(ZH).filter((c) => ZH[c][0] === "say"));
-const REGION = [["星光城", "Star City"], ["青草农场", "Green Farm"], ["海底世界", "Under the Sea"], ["恐龙丛林", "Dino Jungle"], ["糖果王国", "Candy Land"], ["星星太空", "Outer Space"]];
+const REGION = [["星光城", "Star City"], ["青草农场", "Green Farm"], ["海底世界", "Under the Sea"], ["恐龙丛林", "Dino Jungle"], ["糖果王国", "Candy Land"], ["星星太空", "Outer Space"], ["冰雪极地", "Ice World"], ["玩具城", "Toy Town"], ["彩虹云端", "Rainbow Clouds"]];
 const WORLD = {
   zh: { n: "汉字岛", c: ["#ffb224", "#e0561c"], ch: ["天和地", "身体和动物", "看世界"], it: ["水火山", "日月木", "大小人", "石风雨", "", "口手足", "牛羊马", "鱼鸟虫", "花草果", "", "云星雪", "车船门", "上下飞", "哭笑跳", ""].map((s) => [...s]), mon: ["hong", "dong", "wala", "bobo", "hong", "bobo", "wala", "hong", "bobo", "wala", "dong", "hong", "bobo", "wala", "hong"] },
   en: { n: "英语岛", c: ["#ff7fa8", "#c02a78"], ch: ["cat, sun, bus", "fox, pie, jet", "duck, cake, moon"], it: ["cat dog pig", "sun hat egg", "bus car cow", "cup box bed", "", "fox ant bee", "pie hen pen", "jet fan key", "log bag top", "", "duck frog ball", "bird fish boat", "cake milk book", "tree star moon", ""].map((s) => s ? s.split(" ") : []), mon: ["wala", "dong", "wala", "hong", "bobo", "wala", "dong", "bobo", "wala", "bobo", "hong", "bobo", "dong", "wala", "hong"] },
@@ -89,14 +89,14 @@ const TP = ["new", "new", "mix", "sent", "boss"], level = (w, i) => {
   const cp = i / 5 | 0, k = i % 5, tp = cp % TCP < 3 ? k === 4 ? "boss" : "new" : TP[k];
   return { w, i, cp, k, rg: cp / 3 | 0, ch: cp < 3 ? cp : tp === "new" ? 1 : 2, tp, rev: k === 4, it: WORLD[w].it[i], mon: monOf(w, i) };
 };
-const STAR_ = [[4, 5, 4], [6, 7, 5], [8, 5, 8], [9, 4, 9], [10, 7, 10]], MONN = [4, 6, 8, 9, 10, 11], monOf = (w, i) => {
+const STAR_ = [[4, 5, 4], [6, 7, 5], [8, 5, 8], [9, 4, 9], [10, 7, 10], [11, 1, 11], [12, 9, 12], [13, 10, 13]], MONN = [4, 6, 8, 9, 10, 11, 12, 13, 14], monOf = (w, i) => {
   if (i < 15) return WORLD[w].mon[i];
   const cp = i / 5 | 0, k = i % 5, s = SUBS.indexOf(w), rg = cp / 3 | 0, me = STAR_[rg - 1][(cp + s) % 3], O = SPECS.filter((x, j) => j !== me && j < MONN[rg]);
   return k === 0 || k === 4 ? SPECS[me] || SPECS[0] : O[(cp * 3 + k * 5 + s * 2) % O.length];
 };
 const chIt = (w, cp) => cp < 3 ? WORLD[w].it[cp * 5 + 4] : WORLD[w].it[cp * 5 + 4], cpOf = {};
 for (const w of SUBS) for (let c = 0; c < NCP; c++) for (const t of chIt(w, c)) cpOf[t] = c;
-const CLASH = ["和河禾", "五午", "十石", "弟地", "夏下", "大象", "冬雪", "里力", "他她"], clash = (w, a, b) => w === "zh" && a !== b && CLASH.some((s) => s.includes(a) && s.includes(b));
+const CLASH = ["和河禾", "五午", "十石", "弟地", "夏下", "大象", "冬雪", "里力", "他她", "衣一", "友有", "歌哥", "机鸡", "虹红", "新心", "打大", "抱包", "糖汤", "冰饼", "彩菜", "谁水", "起七气", "会回", "左坐", "右有友", "过果", "床船", "也爷夜", "房家", "乐笑", "朋们", "朋和", "友和", "男哥弟他", "女姐妹她", "唱歌", "新车", "雷雨", "光日", "牙鸭", "路绿", "送冬", "茶叉", "伞三山", "桌捉", "这热", "年奶", "听星", "说手", "王忘", "桥叫", "进今", "孩海", "梦们", "生声"], CLASHE = ["fast car van bus truck", "slow turtle snail", "sun sunny day hot", "tired sleepy sleep", "long pencil pen", "tall tree", "brave boy hero", "king dad", "queen mom girl", "storm rain", "cold snow", "warm hot", "mouse rat", "rabbit chick", "read book", "open door", "house farm", "eat rice", "drink juice cup", "kick ball", "throw ball", "draw crayon", "write pencil", "dragon lizard snake", "parrot bird", "bath tub", "clock watch", "penguin bird", "owl bird", "teacher mom"].map((s) => s.split(" ")), clash = (w, a, b) => a !== b && (w === "zh" ? CLASH.some((s) => s.includes(a) && s.includes(b)) : w === "en" && CLASHE.some((s) => s.includes(a) && s.includes(b)));
 const apart = (w, L, base = []) => {
   const B = base.slice();
   return L.filter((t) => !B.some((b) => clash(w, t, b)) && B.push(t));
@@ -210,7 +210,8 @@ const LINES = {
   m_ord: "从小到大，按顺序点一点！",
   m_over2: "多啦！点一下多出来的，拿掉它！",
   combo: "怪兽晕啦！快点它，打打打！",
-  pair: "翻一翻，找到一样的！",
+  pair: "翻开一张星星卡，看看是什么！",
+  pair2: "再翻一张！",
   fly: "飞起来！用手指带着星甲侠飞！",
   b_ko: "打中弱点，一招打倒！",
   b_hardn: "不一样！再算一算！",
@@ -238,7 +239,7 @@ const LINES = {
   test: "你好呀，我是星甲侠！",
   testen: ["en", "Hello! Let's find the cat!"]
 };
-const LINES_E = { i_wala: "Watch out! Here comes Big Mouth! Get ready to fight!", i_dong: "It's so cold! It's the Ice Pop Monster! Get ready!", i_hong: "Watch out! It's the Volcano Monster! Get ready!", i_bobo: "Look up! The Bubble Monster is here! Get ready!", x_no: "Oops! Try again!", combo: "It is dizzy! Tap, tap, tap!", pair: "Flip the cards! Find the pairs!", fly: "Let's fly! Move your finger!", b_ko: "Yes! Super hit!", b_super: "Your super power is ready!", b_fail: "Out of power! Let's recharge and try again!", g_wala: "A little Big Mouth jumps in!", g_dong: "A little Ice Pop Monster jumps in!", g_hong: "A little Volcano Monster jumps in!", g_bobo: "A little Bubble Monster jumps in!", g_big: "Now the big monster!", f_star: "Draw a shooting star!", f_wind: "Draw circles! Round and round!", f_pals: "Blow the whistle! Call your friends!", f_star2: "Star punch!", f_wind2: "Super tornado!", f_pals2: "Friends, charge!", e_wala: "It says sorry! It will only eat apples!", e_dong: "It says sorry! Ice pops for everyone!", e_hong: "It says sorry! It will grow flowers!", e_bobo: "It says sorry! It will blow bubbles for us!", friend: "It's okay! Let's be friends!", got: "You got a new weapon!" };
+const LINES_E = { i_wala: "Watch out! Here comes Big Mouth! Get ready to fight!", i_dong: "It's so cold! It's the Ice Pop Monster! Get ready!", i_hong: "Watch out! It's the Volcano Monster! Get ready!", i_bobo: "Look up! The Bubble Monster is here! Get ready!", x_no: "Oops! Try again!", combo: "It is dizzy! Tap, tap, tap!", pair: "Flip a star card! What is it?", pair2: "Flip another one!", fly: "Let's fly! Move your finger!", b_ko: "Yes! Super hit!", b_super: "Your super power is ready!", b_fail: "Out of power! Let's recharge and try again!", g_wala: "A little Big Mouth jumps in!", g_dong: "A little Ice Pop Monster jumps in!", g_hong: "A little Volcano Monster jumps in!", g_bobo: "A little Bubble Monster jumps in!", g_big: "Now the big monster!", f_star: "Draw a shooting star!", f_wind: "Draw circles! Round and round!", f_pals: "Blow the whistle! Call your friends!", f_star2: "Star punch!", f_wind2: "Super tornado!", f_pals2: "Friends, charge!", e_wala: "It says sorry! It will only eat apples!", e_dong: "It says sorry! Ice pops for everyone!", e_hong: "It says sorry! It will grow flowers!", e_bobo: "It says sorry! It will blow bubbles for us!", friend: "It's okay! Let's be friends!", got: "You got a new weapon!" };
 const BAN = { "升级！": "Level up!", "长大啦！": "It grew!", "胜利！": "You win!", "一招打倒！": "Knock out!", "不是这个！": "Not this one!", "强化成功！": "Power up!", "决战！": "Final battle!", "小弟来啦！": "Here it comes!", "流星拳！": "Star Punch!", "超级龙卷风！": "Super Tornado!", "伙伴大冲锋！": "Charge!", "没能量啦！": "Out of power!" };
 const CAP = (w) => w[0].toUpperCase() + w.slice(1), SPELL = (w) => [...w.toUpperCase()].join(", ");
 for (const c in ZH) {
