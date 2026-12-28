@@ -175,7 +175,12 @@ const seqT = (S, verb) => {
 };
 const seqOf = (t) => {
   const k = kind(t), m = nums(t);
-  if (k === "pat") return Array.from({ length: 5 }, (_, i) => m[0] + i * (m[1] - m[0]));
+  if (k === "pat") {
+    const d = m[1] - m[0];
+    let a = m[0];
+    while (a + 4 * d < 0) a -= d;
+    return Array.from({ length: 5 }, (_, i) => a + i * d);
+  }
   const n = val(t);
   return n % 10 === 0 && n > 10 ? n > 50 ? Array.from({ length: 5 }, (_, i) => n - 40 + i * 10) : [10, 20, 30, 40, 50] : Array.from({ length: 5 }, (_, i) => Math.max(1, n - 2) + i);
 };
@@ -723,7 +728,7 @@ Charge.ma = async (t) => {
 const maOne = (L, rv) => {
   const used = {}, A = L.it, can = (t) => {
     const k = kind(t), v = val(t), m = nums(t);
-    return { add: v > 10 ? ["build", "shield"] : [m[0] < 7 && m[1] < 7 && "imps", "shield", "cannon", "feed"], sub: m[0] > 10 ? ["shield", "build"] : ["balloons", "shield", "feed", "cannon"], tri: ["shield"], num: rv ? ["build", "compare", "order", "fly"] : ["paint", "build", "compare", "order", "fly"], ten: ["ten", "shield"], gap: ["ten", "cannon", "shield"], pat: ["train", "fly", "shield"], clk: ["clock", "shield"], shp: ["robot", "shield"], buy: ["shop", "shield"], mul: ["shield"], div: ["shield"] }[k].filter(Boolean);
+    return { add: v > 10 ? ["build", "shield"] : [m[0] < 7 && m[1] < 7 && "imps", "shield", "cannon", "feed"], sub: m[0] > 10 ? ["shield", "build"] : ["balloons", "shield", "feed", "cannon"], tri: ["shield", "feed", "cannon"], num: rv ? ["build", "compare", "order", "fly"] : ["paint", "build", "compare", "order", "fly"], ten: ["ten", "shield"], gap: ["ten", "cannon", "shield"], pat: ["train", "fly", "shield"], clk: ["clock", "shield"], shp: ["robot", "shield"], buy: ["shop", "shield"], mul: ["shield"], div: ["shield"] }[k].filter(Boolean);
   };
   const make = (k, t) => {
     const m = nums(t), v = val(t);

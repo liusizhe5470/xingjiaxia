@@ -134,7 +134,7 @@ const Dash = {
   tiles(C) {
     {
       const [n, s] = Book.done(C.V || Save.d);
-      $("gbk").textContent = n ? "小书：读完 ".concat(n, " 本，一共读了 ").concat(s, " 遍（每打败一个大王送一本，汉字、英语各 9 本）。") : "小书：汉字、英语各 9 本，每打败一个大王送一本，只用学过的字。读完的会记在这里。";
+      $("gbk").textContent = n ? "小书：读完 ".concat(n, " 本，一共读了 ").concat(s, " 遍（每打败一个大王送一本，汉字、英语各 18 本）。") : "小书：汉字、英语各 18 本，每打败一个大王送一本，只用学过的字。读完的会记在这里。";
     }
     addAll($("gkp"), ...SUBS.map((w) => {
       const s = C.S[w], b = el("div"), h = el("h3", "", GS[w].n), num = el("b", "", String(s.k)), d = el("span", "dl" + (s.wk > 0 ? "" : " z"), s.wk > 0 ? "这 7 天 +".concat(s.wk) : C.play.length ? "这 7 天没有新增" : "等第一次玩"), bar = el("div", "mt");

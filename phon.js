@@ -7,10 +7,10 @@ for (const L of GRS.split("\n")) {
     return { l, s, t: t === "" ? null : +t };
   });
 }
-const VOWS = new Set("AA AE AH AO AW AX AY EH ER EY IH IY OW UH UW AAR AOR EHR AHL".split(" "));
+const VOWS = new Set("AA AE AH AO AW AX AY EH ER EY IH IY OW OY UH UW AAR AOR EHR IYR AHL".split(" "));
 const READ = { one: "cap net pan pin ten six tub bib bun fin jug leg rug mop ham mud sad mad dad mom nap sit hug run hop dig web wig zip".split(" "), two: "flag drum lamp tent nest ship sled swim".split(" ") }, READS = [...READ.one, ...READ.two];
-const SAMEP = ["ship boat", "cap hat", "jug mug cup milk pot", "pan pot egg", "nap bed", "web bug ant bee", "fin fish shark whale", "tent hut", "nest egg bird hen chick", "bun cake pie", "hop frog", "mom dad", "sad mad", "tub duck", "run hop dig sit hug swim", "mud rug", "leg run", "wig mom"].map((s) => s.split(" "));
-const SPIC = (w) => EN[w] ? picOf("en", w) : "k_" + w;
+const SAMEP = ["ship boat", "cap hat", "jug mug cup milk pot", "pan pot egg", "nap bed", "web bug ant bee", "fin fish shark whale", "tent hut", "nest egg bird hen chick", "bun cake pie", "hop frog", "mom dad", "sad mad", "tub duck", "run hop dig sit hug swim jump walk dance climb fly", "mud rug", "leg run foot", "wig mom", "mouth lip", "baby boy girl mom dad friend hug grandma", "bread bun cake pie", "soup pot", "juice milk cup mug jug", "meat ham", "cookie donut pie candy cake", "night moon star", "day sun sky", "rain wet", "lion tiger bear cat", "shirt dress coat pants", "sock shoe foot", "bike car bus van truck train", "plane jet fly", "gift box", "song sing", "happy party"].map((s) => s.split(" "));
+const SPIC = (w) => READS.includes(w) ? "k_" + w : picOf("en", w);
 for (const w in GR) LINES["sl_" + w] = ["en", w[0].toUpperCase() + w.slice(1) + "…"];
 for (const s of new Set(Object.values(GR).flat().map((q) => q.s))) if (s !== "-") LINES["ph@" + s] = ["en", "♪"];
 for (const w of READS) LINES["c_" + w] = ["en", w[0].toUpperCase() + w.slice(1) + "!"];

@@ -139,7 +139,7 @@ class Actor {
     const J = this.m.joints;
     for (let i = 0; i < J.length; i++) {
       const q = J[i], c = this.cur[q.n], o = this.cur[q.n + ":p"];
-      M4.trs(this.l, q.pos[0] + (o ? o[0] : 0), q.pos[1] + (o ? o[1] : 0), q.pos[2] + (o ? o[2] : 0), q.rot[0] + (c ? c[0] : 0), q.rot[1] + (c ? c[1] : 0), q.rot[2] + (c ? c[2] : 0));
+      M4.trs(this.l, q.pos[0] + (o ? o[0] : 0), q.pos[1] + (o ? o[1] : 0), q.pos[2] + (o ? o[2] : 0), q.rot[0] + (c ? c[0] : 0), q.rot[1] + (c ? c[1] : 0), q.rot[2] + (c ? c[2] : 0), ...this.js && this.js[q.n] !== void 0 ? [this.js[q.n], this.js[q.n], this.js[q.n]] : []);
       M4.mul(this.w[i], q.p < 0 ? this.root : this.w[q.p], this.l);
     }
   }

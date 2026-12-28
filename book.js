@@ -743,7 +743,7 @@ const Book = {
   on: false,
   keep: false,
   id: (w, c) => w + c,
-  has: (w, c) => !!BOOKS[w] && (Save.d.set.all || City.done(w) > c),
+  has: (w, c) => !!BOOKS[w] && !!BOOKS[w][c] && (Save.d.set.all || City.chap(w) > c),
   n: (w, c) => (Save.d.bk || {})[w + c] || 0,
   fresh: (w, c) => Book.has(w, c) && !Save.d.set.all && !Book.n(w, c),
   // 一本里要用到的平面图
@@ -760,7 +760,14 @@ const Book = {
   // 图下面空出来多少，站在地上才不会悬着
   async gap(k) {
     try {
-      const im = await createImageBitmap(Pic.b[k]), c = Art.cv(64, 64, (x) => x.drawImage(im, 0, 0, 64, 64)), d = c.getContext("2d").getImageData(0, 0, 64, 64).data;
+      let im;
+      if (k[0] === "@") im = await createImageBitmap(Pic.b[k]);
+      else {
+        im = new Image();
+        im.src = Pic.url(k);
+        await im.decode();
+      }
+      const c = Art.cv(64, 64, (x) => x.drawImage(im, 0, 0, 64, 64)), d = c.getContext("2d").getImageData(0, 0, 64, 64).data;
       for (let y = 63; y >= 0; y--) for (let x = 0; x < 64; x++) if (d[(y * 64 + x) * 4 + 3] > 40) return (63 - y) / 64;
     } catch (x) {
     }
@@ -769,11 +776,14 @@ const Book = {
   need(w, c) {
     const b = BOOKS[w][c], P = Book.pics[w + c] || [];
     Snd.grp("zoo");
-    return Promise.all([Mons.get(b.m), Xf.get(w), ...Book.places(w, c).map(W.need), ...[...new Set(P.map((n) => Pic.key(picOf(ZH[n] ? "zh" : "en", n))))].map(Pic.pack), Pack.take(["b" + w + c, "bw"]).then(() => true)]).then((r) => r.every(Boolean));
+    return Promise.all([Mons.get(b.m), Xf.get(w), ...Book.places(w, c).map(W.need), ...[...new Set(P.map((n) => picOf(ZH[n] ? "zh" : "en", n)).filter((k) => k[0] === "@").map(Pic.key))].map(Pic.pack), Pack.take(["b" + w + c, "bw"]).then(() => true)]).then((r) => r.every(Boolean));
   },
   ready(w, c) {
     const b = BOOKS[w][c];
-    return Mons.ok[b.m] && Xf.ready(w) && Book.places(w, c).every(W.has) && Pack.all(["b" + w + c, "bw"]) && (Book.pics[w + c] || []).every((n) => Pic.b[picOf(ZH[n] ? "zh" : "en", n)]);
+    return Mons.ok[b.m] && Xf.ready(w) && Book.places(w, c).every(W.has) && Pack.all(["b" + w + c, "bw"]) && (Book.pics[w + c] || []).every((n) => {
+      const k = picOf(ZH[n] ? "zh" : "en", n);
+      return k[0] !== "@" || Pic.b[k];
+    });
   },
   cover(w, c, cls = "") {
     const b = BOOKS[w][c], e = el("div", "bkc " + w + " " + cls), i = el("div", "bki"), t = el("b", "bkh" + (w === "en" ? " lt" : ""));
@@ -782,6 +792,11 @@ const Book = {
     i.append(picEl(b.c[0]));
     t.textContent = b.t;
     if (w === "en" && b.t.length > 9) t.classList.add("l");
+    if (w === "en" && b.t.length > 14) {
+      const W_ = b.t.split(" "), k = W_.map((_, i2) => i2).slice(1).sort((x, y) => Math.abs(W_.slice(0, x).join(" ").length * 2 - b.t.length) - Math.abs(W_.slice(0, y).join(" ").length * 2 - b.t.length))[0];
+      t.classList.add("x");
+      t.textContent = W_.slice(0, k).join(" ") + "\n" + W_.slice(k).join(" ");
+    }
     e.append(el("i", "bks"), t, i, el("small", "", w === "en" ? "Book " + (c + 1) : "第 ".concat(c + 1, " 本")));
     return e;
   },
@@ -1231,7 +1246,7 @@ const Book = {
   // 地图上的那本
   btn(w, c) {
     const b = $("mbook");
-    b.hidden = !BOOKS[w];
+    b.hidden = !BOOKS[w] || !BOOKS[w][c];
     if (b.hidden) return;
     const h = Book.has(w, c), n = Book.n(w, c);
     b.className = "mbk" + (h ? "" : " no") + (Book.fresh(w, c) ? " nw" : "");

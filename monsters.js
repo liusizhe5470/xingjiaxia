@@ -225,7 +225,7 @@ class Monster extends Actor {
     return this.gl_.filter((g) => g.on > 0.5);
   }
   reset() {
-    Object.assign(this, { good: 0, flower: 0, cry: 1, dizzy: 0, lt: 0.28, at_: 0.34, lot: 0, mt: 0, glow: 1, melt: 0, wet: 0, erupt: 0, scale: this.sp.scale, sleep: 0, hov: 1, talk: 0, vis: true, flash: [1, 1, 1, 0], tn: [0, 0, 0, 0], ry: -0.72 });
+    Object.assign(this, { js: null, open: 1, good: 0, flower: 0, cry: 1, dizzy: 0, lt: 0.28, at_: 0.34, lot: 0, mt: 0, glow: 1, melt: 0, wet: 0, erupt: 0, scale: this.sp.scale, sleep: 0, hov: 1, talk: 0, vis: true, flash: [1, 1, 1, 0], tn: [0, 0, 0, 0], ry: -0.72 });
     this.stop();
     this.gt = [-0.25, -0.03];
     this.gl_.forEach((g) => g.on = 1);
@@ -255,6 +255,7 @@ class Monster extends Actor {
     this.mouth = damp(this.mouth, m, 20, dt);
     this.blink -= dt;
     this.bl = this.blink < 0.13 && !sl ? 1 : 0;
+    this.bl3 = this.blink > 0.28 && this.blink < 0.42 && !sl ? 1 : 0;
     if (this.blink < 0) this.blink = rand(1.5, 4);
     const y0 = this.pos[1];
     if (this.sp.hover) this.pos[1] = y0 + this.sp.hover * this.hov * this.scale;
@@ -294,7 +295,7 @@ class Monster extends Actor {
     if ((p.mat === 7 || p.mat === 16) && !SMOOTH[p.n]) o.dt = this.sp.dt;
     o.emi = this.sp.emi ? this.sp.emi(this, p) : 1 + 0.5 * Math.sin(this.t * 3);
     if (p.n === "stem") o.tint = [0.25, 0.72, 0.35, 1];
-    else if (p.n === "lid" || p.n === "lidlo" || p.n === "rim") {
+    else if (p.n === "lid" || p.n === "lidlo" || p.n === "lid3" || p.n === "lidlo3" || p.n === "rim") {
       if (this.lidTint) o.tint = this.lidTint;
     }
     const t = this.sp.tint && this.sp.tint(this, p);

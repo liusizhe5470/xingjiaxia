@@ -9,7 +9,17 @@ const BOOKS = {
     { m: "gun", at: "farm", c: ["bus", "#ffb13c", "#d9541e"], t: "上车", p: ["小狗上车，小猫上车。", "小鸡上车，小鸭上车。", "小兔上车，大鹅上车。", "车好小！好小！", "他好大！他上车！", "下车！下车！人人笑！"] },
     { m: "jia", at: "farm", c: ["rock", "#b9a6ff", "#6a48c8"], t: "他爱吃", p: ["小兔爱吃草。", "小鸡爱吃米。", "小猫爱吃鱼。", "看！他吃土，他吃石！", "来！来！你吃瓜！", "好吃！他爱瓜，他爱我！"] },
     { m: "ka", at: "farm", c: ["dog", "#6fc4ff", "#2a6fd0"], t: "小白狗", p: ["小白狗，去看花。", "绿草，红花，黄花，蓝花。", "下大雨！小狗跑！", "白狗去，黑狗来！", "来！来！你下水！", "黑狗下水，白狗上来！"] },
-    { m: "bao", at: "farm", c: ["@z2:海", "#3fd0c8", "#137a9c"], t: "去看海", p: ["我爱海！我去看海！", "小河，大河，大海！", "沙上，红虾跳，绿龟跑。", "看！大黑鱼来！", "小虾哭，小贝哭。", "他笑：你好！你好！", "我爱海，海爱我！"] }
+    { m: "bao", at: "farm", c: ["@z2:海", "#3fd0c8", "#137a9c"], t: "去看海", p: ["我爱海！我去看海！", "小河，大河，大海！", "沙上，红虾跳，绿龟跑。", "看！大黑鱼来！", "小虾哭，小贝哭。", "他笑：你好！你好！", "我爱海，海爱我！"] },
+    // 第 2 期
+    { m: "pot", at: "jungle", c: ["bird", "#ff8ab8", "#c22a70"], t: "十只小鸟", p: ["一只小鸟，来看花。", "三只小鸟，四只小鸟。", "五，六，七，八，九，十！", "十只小鸟，上！上！上！", "花飞！大花飞！", "他爱飞，他爱小鸟！"] },
+    { m: "bao", at: "jungle", c: ["@z3:家", "#ffd24a", "#d9721a"], t: "一家人", p: ["我的家，有爷爷和奶奶。", "有哥哥和姐姐，有弟弟和妹妹。", "下大雨！他哭。", "妹妹看他，弟弟爱他。", "来！来！来我们家！", "我们是一家人！"] },
+    { m: "pot", at: "jungle", c: ["flower", "#8fdc62", "#2f8a4a"], t: "春夏秋冬", p: ["春天来，花笑。", "夏天来，好热！下水！", "秋天来，大风！花飞！", "冬天来，下雪，好冷。", "他哭：我的花！我的花！", "早！早！春天来！", "花是大大的，红红的！"] },
+    { m: "pud", at: "candy", c: ["door", "#ffc98a", "#c2622a"], t: "在不在", p: ["他在门后？不在！", "他在车里？不在！一只小狗！", "他在船里？不在！三只小鸭！", "里里外外，前前后后，不在！不在！", "看！他在狗的家里！", "大大的他，小小的家！"] },
+    { m: "gun", at: "candy", c: ["@z4:蛋", "#9ad8ff", "#3a7cd0"], t: "蛋在跳", p: ["家里有饭，有汤，有面包。", "他吃饭，他吃肉，他吃面包。", "一个大蛋！他爱吃蛋！", "看！蛋在跳！", "蛋里有一只小鸡！", "小鸡笑：妈妈！妈妈！", "他不吃蛋，他爱小鸡。"] },
+    { m: "pud", at: "candy", c: ["d_pudding", "#ff9ad0", "#b8347e"], t: "开门", p: ["开门！小猫来了。", "开门！小狗来了。", "小猫坐，小狗站，小鸡走。", "开门！他来了！", "坐下！坐下！他坐下了！", "门关不上了！", "我们在他上面跳！跳！跳！"] },
+    { m: "ali", at: "jungle", c: ["@z5:象", "#a6e27a", "#3a8a4a"], t: "大象飞了", p: ["树林里，有虎，有象，有熊。", "小猴在树上。", "看！天上！他来了！", "他下不来了！他在树上！", "大象来，黑熊来，小虎来。", "一，二，三！下来了！", "大象飞了！黑熊飞了！小猴飞了！"] },
+    { m: "ka", at: "farm", c: ["@z5:画", "#7fc8ff", "#2f66c8"], t: "他爱画画", p: ["书包里，有书，有本，有笔。", "他学画画。", "他画小鸟，小鸟飞了！", "他画大雨，下大雨了！", "跑！跑！好冷！", "他画一个家，大大的家！", "我们在家里看书，学字。"] },
+    { m: "ali", at: "space", c: ["star", "#a48bff", "#4a34b0"], t: "看星星", p: ["天上有好多星星！好高！", "他会飞！他来了！", "大家坐好！我们飞了！", "看！山不高了，河好长！", "有多少星星？一，二，三，四，五！", "我们是一家人，好开心！"] }
   ],
   en: [
     { m: "bobo", at: "dusk", c: ["pig", "#ff9ac0", "#d0468a"], t: "Up, Pig!", p: ["The sun is up.", "The cat is up. The dog is up.", "The pig is in bed.", "Up, pig, up!", "The pig is up!", "The sun is in bed."] },
@@ -20,7 +30,16 @@ const BOOKS = {
     { m: "gun", at: "farm", c: ["apple", "#a4e06a", "#3c9a3a"], t: "I Like Apples", p: ["I like apples.", "I like pears.", "I like grapes.", "I see a yellow lemon.", "No, no, no!", "I like melon! A big melon!"] },
     { m: "ka", at: "dusk", c: ["@e2:pot", "#c0a2ff", "#6e46cc"], t: "A Hot Pot", p: ["A big pot. A hot pot!", "A nut in the pot. An egg in the pot.", "Corn in the pot.", "A bug in the pot? No, no, no!", "A mug! The bug is in the mug.", "I like the hot pot!"] },
     { m: "bao", at: "farm", c: ["hat", "#ff9ad8", "#a23cc0"], t: "The Hat", p: ["A white hat.", "Red on the hat!", "Blue on the hat! Green on the hat!", "Yellow on the hat!", "The hat is black!", "I like the black hat!"] },
-    { m: "jia", at: "sea", c: ["@e2:shark", "#7fb8ff", "#2a56c0"], t: "The Shark", p: ["I see a crab. I see a turtle.", "I see a whale. A big, big whale!", "A shark! A shark!", "Go, crab, go! Go, turtle, go!", "The shark has a cake!", "A cake! I like the shark!"] }
+    { m: "jia", at: "sea", c: ["@e2:shark", "#7fb8ff", "#2a56c0"], t: "The Shark", p: ["I see a crab. I see a turtle.", "I see a whale. A big, big whale!", "A shark! A shark!", "Go, crab, go! Go, turtle, go!", "The shark has a cake!", "A cake! I like the shark!"] },
+    { m: "bao", at: "jungle", c: ["@e2:crab", "#ffb04a", "#d2521e"], t: "Run, Run, Run!", p: ["The ant has six legs. Run, ant, run!", "The crab has ten legs. Run, crab, run!", "I can run! I can win!", "A web! A big, wet web!", "The ant and the crab win!", "A hug! I like a big hug!"] },
+    { m: "pot", at: "jungle", c: ["@e3:nose", "#ffe06a", "#dc8a1a"], t: "Achoo!", p: ["Mom, Dad, and the baby.", "A little nose. A big nose!", "I see Flower!", "Achoo! Achoo! Achoo!", "A hand on the nose! A hand on the mouth!", "A big hug for Flower!"] },
+    { m: "pot", at: "jungle", c: ["@e3:juice", "#a8e86a", "#4a9a2e"], t: "For You!", p: ["Bread for Dad. Soup for Mom.", "A donut for the boy. A cookie for the girl.", "A carrot for the horse. Honey for the bee.", "No bread. No donut. No cookie.", "Juice! Juice for Flower!", "Flower is big! Big, big, big!"] },
+    { m: "gun", at: "candy", c: ["sun", "#8fd4ff", "#2f7ad0"], t: "A Big Day", p: ["Day! The sun is in the sky.", "Wind! Run, hat, run!", "Rain! I am wet!", "Snow! I like the snow!", "A big ball! A big, big, big ball!", "Night. I see ten stars."] },
+    { m: "pud", at: "candy", c: ["cake", "#ffa0c8", "#c03a80"], t: "The Cake Can Run!", p: ["I see a panda. I see a zebra.", "I see a lion, a tiger, and a bear.", "The monkey can see a cake!", "A cake! A big, yellow cake!", "Oh, no! The cake can run!", "Run, lion, run! Run, monkey, run!", "The cake likes a big hug!"] },
+    { m: "pud", at: "candy", c: ["frog", "#9ae874", "#3c963e"], t: "I Can Jump!", p: ["The frog can jump. I can jump!", "The fish can swim. I can swim!", "The monkey can climb. I can climb!", "The bird can fly. I can fly!", "No, no, no! I can not fly!", "I can dance! Dance, dance, dance!"] },
+    { m: "ka", at: "space", c: ["@e5:sock", "#7ab4ff", "#3050c0"], t: "A Sock on My Hand", p: ["I have a shirt, pants, and a coat.", "A sock on my hand!", "A shoe on my ear!", "Pants on my nose!", "No, no, no! A sock on my foot!", "A shirt, a coat, and a hat. I can go!"] },
+    { m: "ali", at: "dusk", c: ["@e5:truck", "#7fe0a8", "#1f8a5a"], t: "Stop! Go!", p: ["Red! Stop, bike! Stop, truck!", "Green! Go, bike! Go, truck!", "A train! Stop, stop, stop!", "A plane? No! It is Spacey!", "Red! Green! Red! Green! Stop! Go! Stop! Go!", "Up, up, up! The truck can fly!"] },
+    { m: "ali", at: "space", c: ["@e5:gift", "#b69aff", "#5a3ac8"], t: "My Friends", p: ["It is night. I have no friend.", "I see a party! Go, go, go!", "A gift for you! A gift for me!", "Sing, sing, sing! A happy song!", "Dance, lion! Dance, bear! Dance, panda!", "I have ten friends!", "I am happy! I like you!"] }
   ]
 };
 const bookTok = (w, s) => {

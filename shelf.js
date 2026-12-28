@@ -6,15 +6,15 @@ for (const w of SUBS) WORLD[w].it.forEach((L, i) => {
   for (const t of L) if (LVOF[t] === void 0) LVOF[t] = i;
 });
 const Rank = {
-  T: Array.from({ length: 27 }, (_, k) => Math.round(0.27 * k * k + 0.85 * k)),
-  N: ["小小战士", "铜甲战士", "银甲战士", "金甲战士", "紫晶战士", "红宝战士", "钻石战士", "彩虹战士", "星甲传说"],
+  T: Array.from({ length: 39 }, (_, k) => Math.round(0.27 * k * k + 0.85 * k)),
+  N: ["小小战士", "铜甲战士", "银甲战士", "金甲战士", "紫晶战士", "红宝战士", "钻石战士", "彩虹战士", "星甲传说", "丛林勇士", "糖果骑士", "太空英雄", "宇宙传说"],
   of(n) {
     let k = 0;
-    while (k < 26 && n >= Rank.T[k + 1]) k++;
+    while (k < 38 && n >= Rank.T[k + 1]) k++;
     return { k, tier: k / 3 | 0, st: k % 3 + 1, lo: Rank.T[k], hi: Rank.T[k + 1] };
   },
   // 每种战甲一个围巾颜色
-  C: [null, [[0.62, 0.22, 0.05], [1, 0.52, 0.2]], [[0.3, 0.52, 0.85], [0.72, 0.88, 1]], [[0.85, 0.1, 0.06], [1, 0.38, 0.12]], [[0.32, 0.1, 0.72], [0.66, 0.36, 1]], [[0.72, 0.02, 0.12], [1, 0.22, 0.3]], [[0.45, 0.82, 0.92], [0.92, 1, 1]], 1, 1],
+  C: [null, [[0.62, 0.22, 0.05], [1, 0.52, 0.2]], [[0.3, 0.52, 0.85], [0.72, 0.88, 1]], [[0.85, 0.1, 0.06], [1, 0.38, 0.12]], [[0.32, 0.1, 0.72], [0.66, 0.36, 1]], [[0.72, 0.02, 0.12], [1, 0.22, 0.3]], [[0.45, 0.82, 0.92], [0.92, 1, 1]], 1, 1, [[0.08, 0.4, 0.12], [0.52, 0.95, 0.32]], [[0.85, 0.18, 0.48], [1, 0.7, 0.85]], [[0.1, 0.2, 0.82], [0.42, 0.8, 1]], 1],
   hue(x) {
     const f = (o) => clamp(Math.abs((x + o) % 1 * 6 - 3) - 1), g = (v) => 0.06 + 0.94 * v * v;
     return [g(f(0)), g(f(2 / 3)), g(f(1 / 3))];
@@ -65,7 +65,7 @@ const Shelf = {
       const n = r * 15 + 15;
       L.push({ id: "p".concat(r).concat(w), pic: "trophy", c: WORLD[w].c, t: g[0], s: WORLD[w].n, ok: S.prog[w] >= n, now: Math.min(n, S.prog[w]), all: n, how: "".concat(WORLD[w].n, "过完第 ").concat(n, " 关") });
     }));
-    for (const d of [3, 7, 15, 30]) L.push({ id: "d" + d, pic: "wreath", n: d, c: ["#ffcf5a", "#d9820c"], t: "战斗 ".concat(d, " 天"), s: "", ok: days >= d, now: Math.min(days, d), all: d, how: "一共来玩 ".concat(d, " 天") });
+    for (const d of [3, 7, 15, 30, 60]) L.push({ id: "d" + d, pic: "wreath", n: d, c: ["#ffcf5a", "#d9820c"], t: "战斗 ".concat(d, " 天"), s: "", ok: days >= d, now: Math.min(days, d), all: d, how: "一共来玩 ".concat(d, " 天") });
     const f = S.cnt.slice(0, SPECS.length).filter(Boolean).length;
     L.push({ id: "all", pic: "wreath", im: "card.webp", c: ["#ff9ac0", "#c02a78"], t: "全都是朋友", s: "", ok: f >= SPECS.length, now: f, all: SPECS.length, how: "和 ".concat(SPECS.length, " 只怪兽都做朋友") });
     return L;
@@ -224,7 +224,7 @@ const Shelf = {
       if (n) b.append(el("i", "sf-x", "×" + n));
       b.onclick = () => {
         Snd.init();
-        n ? Shelf.open("mon", k) : Shelf.plain(el("img"), "还没见过它", s.id < 4 ? "多过几关，就会碰到它。" : s.id < 6 ? "它在青草农场，过完前 15 关就能见到。" : "它在海底世界，过完前 30 关就能见到。", 1, im.src);
+        n ? Shelf.open("mon", k) : Shelf.plain(el("img"), "还没见过它", s.id < 4 ? "多过几关，就会碰到它。" : ["它在青草农场，过完前 15 关就能见到。", "它在海底世界，过完前 30 关就能见到。", "它在恐龙丛林，过完前 45 关就能见到。", "它在糖果王国，过完前 60 关就能见到。", "它在星星太空，过完前 75 关就能见到。"][s.id < 8 ? (s.id - 4) / 2 | 0 : s.id - 6], 1, im.src);
       };
       return b;
     });

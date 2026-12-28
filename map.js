@@ -1,5 +1,5 @@
 "use strict";
-const SKYS = ["sky_day.webp", "sky.webp", "sky_lava.webp", "sky_farm.webp", "sky_farm.webp", "sky_farm.webp", "sky_sea.webp", "sky_sea.webp", "sky_sea.webp"], PAGES = ["isle", "map", "bag", "loot", "card", "rest", "pet", "tale", "book"];
+const SKYS = ["sky_day", "sky", "sky_lava"], SKYR = [0, "sky_farm", "sky_sea", "sky_jungle", "sky_candy", "sky_space"], skyOf = (ch) => (SKYR[ch / 3 | 0] || SKYS[ch]) + ".webp", PAGES = ["isle", "map", "bag", "loot", "card", "rest", "pet", "tale", "book"];
 const page = (id) => {
   PAGES.forEach((k) => {
     $(k).hidden = k !== id;
@@ -12,11 +12,11 @@ const page = (id) => {
 const openTo = (w) => Save.d.set.all ? NLV : Math.min(NLV, Save.d.prog[w] + 1);
 const learned = (w) => [...new Set(WORLD[w].it.slice(0, Save.d.prog[w]).flat())];
 const daily = (w) => {
-  const A = learned(w), now = Day.now(), have = SPECS.slice(0, Save.d.prog[w] > 30 ? 8 : Save.d.prog[w] > 15 ? 6 : 4), sc = (t) => {
+  const A = learned(w), now = Day.now(), have = SPECS.slice(0, MONN[Math.min(NRG - 1, Math.max(0, Save.d.prog[w] - 1) / 15 | 0)]), sc = (t) => {
     const m = Learn.mem[t];
     return (m ? m.bad * 2 - Math.min(6, m.streak) * 0.35 + (m.d ? Math.min(2, (now - m.d) * 0.5) : 0) : 0.5) + Math.random() * 0.8;
   };
-  const it = A.map((t) => [sc(t), t]).sort((a, b) => b[0] - a[0]).slice(0, 3).map((x) => x[1]);
+  const it = apart(w, A.map((t) => [sc(t), t]).sort((a, b) => b[0] - a[0]).map((x) => x[1])).slice(0, 3);
   const M = shuffle(have), mon = M.find((k) => w === "ma" || it.some((t) => WEAK[k].includes(tagOf(w, t)))) || M[0];
   {
     const cp = Math.min(NCP - 1, Math.max(0, Save.d.prog[w] - 1) / 5 | 0);
@@ -61,7 +61,14 @@ const bagN = (b) => {
   else if (!n && d) d.remove();
 };
 const NP = [[[11, 71], [30, 51], [50, 72], [70, 51], [89, 69]], [[27, 82], [70, 69], [30, 54], [70, 40], [40, 25]]];
-const DECO = [[], [["barn", 7, 84, 20], ["tree", 95, 78, 20], ["sunflower", 88, 92, 13], ["tractor", 19, 95, 12], ["wheat", 97, 95, 12], ["tree", 3, 30, 14]], [["coral", 6, 86, 18], ["weed", 95, 78, 22], ["octo", 90, 93, 13], ["shell", 18, 96, 9], ["turtle", 5, 34, 12], ["tropic", 96, 30, 9]]];
+const DECO = [
+  [],
+  [["barn", 7, 84, 20], ["tree", 95, 78, 20], ["sunflower", 88, 92, 13], ["tractor", 19, 95, 12], ["wheat", 97, 95, 12], ["tree", 3, 30, 14]],
+  [["coral", 6, 86, 18], ["weed", 95, 78, 22], ["octo", 90, 93, 13], ["shell", 18, 96, 9], ["turtle", 5, 34, 12], ["tropic", 96, 30, 9]],
+  [["volcano", 7, 84, 20], ["palm", 95, 77, 20], ["sauro", 88, 92, 15], ["fern", 19, 95, 12], ["mush", 97, 95, 9], ["parrot", 4, 32, 11]],
+  [["castle", 7, 83, 20], ["icecream", 95, 79, 16], ["donut", 88, 93, 12], ["cupcake", 19, 95, 12], ["candy", 97, 95, 9], ["lolly", 4, 32, 13]],
+  [["rocket", 7, 82, 19], ["ufo", 95, 77, 16], ["earth", 88, 92, 14], ["sat", 19, 94, 13], ["gem", 97, 95, 9], ["ringed", 4, 32, 14]]
+];
 G.map = (w, ch, kv) => {
   G.clean(kv);
   G.phase = "map";
@@ -72,10 +79,10 @@ G.map = (w, ch, kv) => {
   ch = clamp(ch != null ? ch : at, 0, NCP - 1);
   G.mapCh = ch;
   const box = $("nds"), P = NP[E.asp < 1 ? 1 : 0], rg = ch / 3 | 0, e = w === "en";
-  $("map").style.setProperty("--sky", "url(".concat(SKYS[ch], ")"));
+  $("map").style.setProperty("--sky", "url(".concat(skyOf(ch), ")"));
   $("map").className = "full m" + ch + " r" + rg;
   $("mt").textContent = WORLD[w].ch[ch];
-  $("mrg").textContent = REGION[rg][e ? 1 : 0];
+  $("mrg").textContent = (termOf(ch) ? e ? "Part 2 · " : "第 2 期 · " : "") + REGION[rg][e ? 1 : 0];
   $("mprev").disabled = ch === 0;
   $("mnext").disabled = ch === NCP - 1;
   bagN($("mbag"));
@@ -91,8 +98,8 @@ G.map = (w, ch, kv) => {
       return m;
     }));
     const cd = $("mcp");
-    cd.replaceChildren(...Array.from({ length: NCP }, (_, i) => {
-      const d2 = el("button", "cpd r" + (i / 3 | 0) + (i === ch ? " on" : "") + (i * 5 >= o ? " lk" : "") + (Save.d.prog[w] >= i * 5 + 5 ? " ok" : ""), String(i + 1));
+    cd.replaceChildren(...Array.from({ length: TCP }, (_, n) => {
+      const i = termOf(ch) * TCP + n, d2 = el("button", "cpd r" + (i / 3 | 0) + (i === ch ? " on" : "") + (i * 5 >= o ? " lk" : "") + (Save.d.prog[w] >= i * 5 + 5 ? " ok" : ""), String(i + 1));
       d2.setAttribute("aria-label", "第 ".concat(i + 1, " 章"));
       d2.onclick = () => {
         if (G.phase !== "map" || i === ch) return;
@@ -146,6 +153,7 @@ G.map = (w, ch, kv) => {
     } else L.it.forEach((t) => top.append(picEl(picOf(w, t), "np")));
     const lab = el("span", "nl", L.rev ? e ? "Boss " + (ch + 1) : "大王 " + (ch + 1) : L.tp === "mix" ? { zh: "组词", en: "spell", ma: "混合练习" }[w] : L.tp === "sent" ? { zh: "连句子", en: "sentences", ma: "挑战" }[w] : w === "ma" ? "第 " + (i + 1) + " 关" : L.it.join(" "));
     if (e) lab.classList.add("lt");
+    if (e && lab.textContent.length > 14) lab.classList.add("l2");
     b.append(lab);
     const st = el("span", "nst"), n = Save.d.star[w][i] || 0;
     if (n) {
@@ -291,13 +299,13 @@ G.loot = async (L) => {
 };
 const CARDTX = { wala: "嘴巴最大。以前乱吃招牌上的字，现在改吃苹果了。", dong: "最怕热。以前到处吹冷风，现在天天请大家吃冰棍。", hong: "脾气最急。以前头顶冒火，现在头顶开满了花。", bobo: "会飞，也会吐泡泡。以前爱喷墨汁，现在给大家吹泡泡。" };
 G.reward = async (L, miss) => {
-  const key = L.mon, s = SPEC[key], S = Save.d, w = L.w, st = miss <= 2 ? 3 : miss <= 6 ? 2 : 1, c0 = City.done(w);
+  const key = L.mon, s = SPEC[key], S = Save.d, w = L.w, st = miss <= 2 ? 3 : miss <= 6 ? 2 : 1, c0 = City.chap(w);
   if (!L.daily) Save.pass(w, L.i, st);
   Play.flush();
-  const got = await G.loot(L), c1 = City.done(w);
+  const got = await G.loot(L), c1 = City.chap(w);
   if (c1 > c0) {
-    await Tale.back(w, c0, c1, key);
-    if (BOOKS[w] && !Book.n(w, c1 - 1) && !Eye.over()) {
+    await (c1 > TCP ? Sky9.back(w, Math.max(0, c0 - TCP), c1 - TCP, key) : Tale.back(w, c0, c1, key));
+    if (BOOKS[w] && BOOKS[w][c1 - 1] && !Book.n(w, c1 - 1) && !Eye.over()) {
       await Book.open(w, c1 - 1, { gift: 1 });
       Book.after(key, L);
     }
@@ -452,7 +460,7 @@ const Ahead = {
   // 一关要用的。now 是马上就要玩：直接放好
   level(L, now) {
     const w = L.w, P = placeOf(L.mon, L.rg), f = SPEC[L.mon].file, X = ["toys", "xs", w === "zh" ? "xz" : "xe"].slice(0, w === "ma" ? 2 : 3), S = Snd.files(songOf(L));
-    return [...now ? [() => Xf.get(w), () => Mons.get(L.mon)] : [...X.filter((n) => !Xf.p[n]).map((n) => () => Ahead.pre(n + ".bin")), () => Mons.p[L.mon] || Ahead.pre(f)], () => Pack.take(Pack.of(w, L.it, L)), () => W.warm(P), () => Pic.need(w, L.it), () => Snd.grp("sfx"), () => Snd.grp("vox"), () => now ? Snd.need(songOf(L)) : Promise.all(S.filter((n) => !Snd.got[n]).map((n) => Ahead.pre("snd/".concat(n, ".mp3")))), () => Snd.grp("zoo"), () => Snd.grp("sup"), ...L.rev && BOOKS[w] ? [() => Pack.take(["bw", "b" + w + L.cp]), ...Book.places(w, L.cp).map((p) => () => W.warm(p)), () => Mons.p[BOOKS[w][L.cp].m] || Ahead.pre(SPEC[BOOKS[w][L.cp].m].file)] : []];
+    return [...now ? [() => Xf.get(w), () => Mons.get(L.mon)] : [...X.filter((n) => !Xf.p[n]).map((n) => () => Ahead.pre(n + ".bin")), () => Mons.p[L.mon] || Ahead.pre(f)], () => Pack.take(Pack.of(w, L.it, L)), () => W.warm(P), () => Pic.need(w, L.it), () => Snd.grp("sfx"), () => Snd.grp("vox"), () => now ? Snd.need(songOf(L)) : Promise.all(S.filter((n) => !Snd.got[n]).map((n) => Ahead.pre("snd/".concat(n, ".mp3")))), () => Snd.grp("zoo"), () => Snd.grp("sup"), ...L.cp >= TCP && !(Save.d.tale > 1) ? [() => Pack.take(["t1"])] : [], ...L.rev && !L.daily ? [() => Pack.take([L.cp >= TCP ? "u" : "t"])] : [], ...L.rev && BOOKS[w] && BOOKS[w][L.cp] ? [() => Pack.take(["bw", "b" + w + L.cp]), ...Book.places(w, L.cp).map((p) => () => W.warm(p)), () => Mons.p[BOOKS[w][L.cp].m] || Ahead.pre(SPEC[BOOKS[w][L.cp].m].file)] : []];
   },
   // 正在打第 i 关：取第 i+1 关的，再取每天都用得到的几样小东西
   next(L) {

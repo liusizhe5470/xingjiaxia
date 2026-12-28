@@ -1312,7 +1312,7 @@ G.plan = (L) => {
   }
   return planMa(L);
 };
-const MUS = { wala: "battle", dong: "snow", hong: "lava", bobo: "night" }, songOf = (L) => L.rg ? PLACE[L.rg] : MUS[L.mon] || "battle";
+const MUS = { wala: "battle", dong: "snow", hong: "lava", bobo: "night" }, songOf = (L) => PLACE[L.rg] || MUS[L.mon] || "battle";
 G.weak = /* @__PURE__ */ new Set();
 const S_on = () => Save.d.set.on !== false;
 const near3 = (w, A) => {
@@ -1330,9 +1330,10 @@ const poolOf = (L) => {
     const m = Learn.mem[t];
     return (m ? m.bad * 2 - Math.min(6, m.streak) * 0.3 + (m.d ? Math.min(2, (now - m.d) * 0.3) : 0.5) : 0.8) + Math.random() * 0.7;
   }, top = (L_, n) => L_.map((t) => [sc(t), t]).sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => x[1]), own = top(Save.d.own[w].filter((t) => !L.it.includes(t)), 10), old = top(learned(w).filter((t) => !L.it.includes(t) && !own.includes(t)), 10), N = near3(w, [...own, ...old]);
-  return { own: own.filter((t) => N.includes(t)), old: old.filter((t) => N.includes(t)) };
+  const O = apart(w, own.filter((t) => N.includes(t)), L.it);
+  return { own: O, old: apart(w, old.filter((t) => N.includes(t)), [...L.it, ...O]) };
 };
-const foesOf = (L) => L.gang || (L.gang = L.ch ? shuffle(SPECS.filter((k, i) => k !== L.mon && i < ((L.cp || 0) < 3 ? 4 : (L.cp || 0) < 6 ? 6 : 8))).sort((a, b) => window.APK ? 0 : !!Mons.ok[b] - !!Mons.ok[a]).slice(0, L.ch) : []);
+const foesOf = (L) => L.gang || (L.gang = L.ch ? shuffle(SPECS.filter((k, i) => k !== L.mon && i < MONN[(L.cp || 0) / 3 | 0])).sort((a, b) => window.APK ? 0 : !!Mons.ok[b] - !!Mons.ok[a]).slice(0, L.ch) : []);
 G.play = async (L) => {
   Tmr.swap(L);
   Tmr.w = L.w;
@@ -1349,7 +1350,7 @@ G.play = async (L) => {
   const r0 = G.run;
   L.pool = poolOf(L);
   Mic.probe();
-  const pics = [...L.it, ...L.pool.own, ...L.pool.old], gang = foesOf(L).concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, L.it, L) : [];
+  const pics = [...L.it, ...L.pool.own, ...L.pool.old], gang = foesOf(L).concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, L.it, L).concat(L.cp >= TCP && !L.daily && !(Save.d.tale > 1) && Pack.ks.has("t1") ? ["t1"] : []) : [];
   Pack.take(Pack.of(L.w, [...L.pool.own, ...L.pool.old]));
   if (!Pack.all(vk) || !Mons.ok[key] || !Xf.ready(L.w) || !Pic.ready(L.w, pics) || !gang.every((k) => Mons.ok[k]) || !W.has(placeOf(key, L.rg))) {
     $("busy").hidden = false;
@@ -1364,6 +1365,11 @@ G.play = async (L) => {
       return;
     }
     $("busy").hidden = true;
+  }
+  if (L.cp >= TCP && !L.daily && !(Save.d.tale > 1)) {
+    await Sky9.intro();
+    if (G.run !== r0) return;
+    page("none");
   }
   G.use(key, L.rg);
   G.phase = "battle";
@@ -1509,7 +1515,9 @@ const Mons = {
   get(k) {
     return Mons.p[k] || (Mons.p[k] = (async () => {
       try {
-        const s = SPEC[k], b = await Ahead.take(s.file);
+        const s = SPEC[k];
+        if (VOX2[s.voice + "_call"]) Snd.grp("vox2");
+        const b = await Ahead.take(s.file);
         E.loadModels(await E.unpack(b), "mon_" + k);
         Mons.ok[k] = new Monster(k);
         if (G.mon === Mons.nil && !["load", "battle", "book"].includes(G.phase)) {
@@ -1525,7 +1533,7 @@ const Mons = {
     })());
   }
 };
-const PLACE = [null, "farm", "sea"], placeOf = (k, rg) => PLACE[rg] || SPEC[k].theme;
+const PLACE = [null, "farm", "sea", "jungle", "candy", "space"], placeOf = (k, rg) => PLACE[rg] || SPEC[k].theme;
 Mons.none = () => {
   const f = () => {
   }, p = () => Promise.resolve();
@@ -1560,7 +1568,7 @@ G.clean = (kv) => {
   G.sh = null;
   G.pals = [];
   Shout.end();
-  document.body.classList.remove("petp");
+  document.body.classList.remove("petp", "tnb");
   Cam.tw = null;
   Cam.sh = 0;
   FX.onBoom = null;

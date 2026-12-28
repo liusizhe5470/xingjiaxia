@@ -26,8 +26,9 @@ const Tale = {
   S: [],
   Q: {},
   lit: /* @__PURE__ */ new Set(),
+  up: 0,
   cam: { x: 0.5, y: 0.5, s: 1 },
-  AF: { wala: 0.9964, dong: 1.0875, hong: 1.3732, bobo: 0.8071, bao: 0.6107, gun: 1.1357, jia: 1.7643, ka: 0.9321 },
+  AF: { wala: 0.9964, dong: 1.0875, hong: 1.3732, bobo: 0.8071, bao: 0.6107, gun: 1.1357, jia: 1.7643, ka: 0.9321, pot: 0.6643, pud: 0.8768, ali: 0.9946 },
   // 画面：天、星星、月亮、城、水，前面是怪兽和星甲侠，最上面一层飘着灯
   build() {
     if (Tale.el) return;
@@ -84,6 +85,7 @@ const Tale = {
     Tale.fx.width = W_;
     Tale.fx.height = H;
     City.paint(Tale.ct, Tale.al);
+    if (Sky9.on) Sky9.size();
     Tale.look();
     for (const s of Tale.S) {
       s.h = H * s.h0;
@@ -95,8 +97,8 @@ const Tale = {
   // 镜头：看着城里的哪一点（0 到 1），放大几倍
   look() {
     const c = Tale.cam, [cx, cy, cw, ch] = Tale.box, x = cx + c.x * cw, y = cy + c.y * ch, s = c.s, W_ = Tale.W, H = Tale.H, tx = clamp(W_ * 0.5 - x * s, W_ - (cx + cw) * s, -cx * s), ty = s <= 1.001 ? 0 : Math.min(0, Math.max(H - (cy + ch * 1.15) * s, H * 0.46 - y * s));
-    Tale.T = [tx, ty, s];
-    Tale.w.style.transform = "translate(".concat(tx, "px,").concat(ty, "px) scale(").concat(s, ")");
+    Tale.T = [tx, ty + Tale.up * H * (Tale.P ? 0.93 : 0.81), s];
+    Tale.w.style.transform = "translate(".concat(tx, "px,").concat(Tale.T[1], "px) scale(").concat(s, ")");
   },
   go(x, y, s, d, ez = "io") {
     const a = Object.assign({}, Tale.cam);
@@ -133,13 +135,13 @@ const Tale = {
   who(n, o) {
     var _a;
     const d = el("div", "tlm"), im = el("img"), as = o.f ? Tale.AF[n] : Title.AS[n], h = Tale.H * o.h, w = h * as;
-    im.src = "t/".concat(o.f ? "fr_" : "").concat(n, ".webp");
+    im.src = "t/".concat(o.f ? o.f > 1 ? "fn_" : "fr_" : "").concat(n, ".webp");
     im.alt = "";
     d.style.width = w + "px";
     d.style.height = h + "px";
     d.style.zIndex = o.z || 1;
     d.append(im);
-    if (o.f) {
+    if (o.f === 1) {
       const b = el("img", "tl0");
       b.src = "t/fn_".concat(n, ".webp");
       b.alt = "";
@@ -180,6 +182,7 @@ const Tale = {
     Tale.O = [];
     g.clearRect(0, 0, Tale.W, Tale.H);
     g.globalCompositeOperation = "lighter";
+    if (Sky9.on) Sky9.draw(g, dt);
     const keep = [];
     for (const o of L) {
       o.t += dt;
@@ -234,6 +237,7 @@ const Tale = {
     Tale.O = [];
     Tale.Q = {};
     Tale.lit = new Set(lit);
+    Tale.up = 0;
     Tale.cam = { x: 0.5, y: 0.5, s: 1 };
     Tale.pl.className = "tlp";
     Tale.lm.style.opacity = 0;
@@ -245,6 +249,8 @@ const Tale = {
     return true;
   },
   leave() {
+    Sky9.show(false);
+    Tale.up = 0;
     if (Tale.off) {
       Tale.off();
       Tale.off = null;
@@ -269,10 +275,12 @@ const Tale = {
   async next(txt, wait = 9) {
     const b = el("button", "fire ok again"), r = G.run;
     b.append(el("b", "", txt));
+    document.body.classList.add("tnb");
     Tray.set(b);
     await Promise.race([Tray.choose([b], () => {
       Hand.at(b);
     }, 4), G.wait(wait)]);
+    document.body.classList.remove("tnb");
     Tray.off();
     if (G.run !== r) return new Promise(() => {
     });
@@ -503,7 +511,7 @@ const Tmr = {
     }
     return L;
   },
-  SW: { wala: [406, 408], dong: [449, 350], hong: [419, 257], bobo: [375, 400], bao: [248, 371], gun: [405, 346], jia: [459, 277], ka: [378, 405] },
+  SW: { wala: [406, 408], dong: [449, 350], hong: [419, 257], bobo: [375, 400], bao: [248, 371], gun: [405, 346], jia: [459, 277], ka: [378, 405], pot: [241, 362], pud: [289, 329], ali: [283, 285] },
   // 地图上，今天第一关那座小岛后面藏着的影子
   pic(W_, H) {
     const k = Tmr.due(), [w, h] = Tmr.SW[k], d = el("span", "nsh"), a = el("img"), b = el("img");

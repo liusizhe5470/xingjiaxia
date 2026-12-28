@@ -120,7 +120,7 @@ const boot = async (state) => {
     loop(t);
   });
   window.ok = 1;
-  const c = Save.d.cnt, far = Math.max(...SUBS.map((w) => Save.d.prog[w])), ALL = SPECS.filter((k, i) => i < (far > 29 ? 8 : far > 14 ? 6 : 4)), first = ALL.filter((k, i) => i < 4 || c[SPEC[k].id]).sort((a, b) => c[SPEC[a].id] - c[SPEC[b].id])[0], lw = SUBS.slice().sort((a, b) => Save.d.prog[b] - Save.d.prog[a]);
+  const c = Save.d.cnt, far = Math.max(...SUBS.map((w) => Save.d.prog[w])), ALL = SPECS.filter((k, i) => i < MONN[Math.min(NRG - 1, far / 15 | 0)]), first = ALL.filter((k, i) => i < 4 || c[SPEC[k].id]).sort((a, b) => c[SPEC[a].id] - c[SPEC[b].id])[0], lw = SUBS.slice().sort((a, b) => Save.d.prog[b] - Save.d.prog[a]);
   if (!window.APK) {
     Ahead.run([() => Snd.grp("sfx"), () => W.warm("dusk"), () => Snd.grp("vox"), ...Title.on ? [] : [() => Mons.get(first)]]);
     return;
@@ -132,7 +132,7 @@ const boot = async (state) => {
     if (ok) for (const k of ["a", "ae", ...Save.d.tale ? [] : ["t0"]]) Pack.file(k);
   });
   (async () => {
-    for (const n of ["sfx", "vox", "zoo", "sup"]) await Snd.grp(n);
+    for (const n of ["sfx", "vox", "vox2", "zoo", "sup"]) await Snd.grp(n);
     Snd.need("title");
     await Xf.get(lw[0]);
     for (const k of ALL) if (k !== first) await Mons.get(k);

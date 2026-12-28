@@ -1,5 +1,5 @@
 "use strict";
-const PETN = { wala: "Big Mouth", dong: "Ice Pop", hong: "Volcano", bobo: "Bubble", gun: "Fuzzy", bao: "Dino", jia: "Snappy", ka: "Robot" };
+const PETN = { wala: "Big Mouth", dong: "Ice Pop", hong: "Volcano", bobo: "Bubble", gun: "Fuzzy", bao: "Dino", jia: "Snappy", ka: "Robot", pot: "Flower", pud: "Pudding", ali: "Spacey" };
 for (const c in ZH) LINES["P" + c] = "它想吃这块饼干！".concat(c, "，").concat(ZH[c][2], "！");
 for (const w in EN) LINES["P_" + w] = ["en", "".concat(CAP(w), "! It wants the ").concat(w, " cookie. Find ").concat(w, "!")];
 for (const t of new Set(WORLD.ma.it.flat())) {
@@ -77,6 +77,7 @@ const Pet = {
   /* ---------- 页面 ---------- */
   mini: () => el("i", "ckm"),
   faces(w, k) {
+    $("pfs").classList.toggle("many", Pet.mine().length > 8);
     $("pfs").replaceChildren(...Pet.mine().map((x) => {
       const b = el("button", "pf" + (x === k ? " on" : "")), im = el("img"), n = Pet.lv(x), s = el("span", "pfs");
       im.src = Pet.face(x);
@@ -668,6 +669,7 @@ const MATE = {
     await G.wait(0.8);
   }
 };
+Object.assign(MATE, MATE3);
 FIN.mate = async () => {
   const h = G.hero, m = G.mon, k = Pet.mate(), q = G.mate = new Monster(k), lv = Pet.lv(k), z = 1;
   q.reset();

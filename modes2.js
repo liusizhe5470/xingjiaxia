@@ -23,6 +23,15 @@ const robotIn = (on, col) => {
   if (on.includes("square")) s += '<circle cx="84" cy="74" r="9" fill="#fff"/><circle cx="116" cy="74" r="9" fill="#fff"/><circle cx="86" cy="75" r="5" fill="#241c5e"/><circle cx="114" cy="75" r="5" fill="#241c5e"/><path d="M88 94q12 10 24 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>';
   return s;
 };
+const ROBOT2 = { moon: [[62, -8, 76, 76, -68]], cube: [[47, 98, 106, 106]], ball: [[58, 21, 84, 84]], cross: [[58, 141, 40, 40, 0, 27.6]], diamond: [[2, 112, 46, 60], [152, 112, 46, 60]], oval: [[34, 191, 64, 64], [102, 191, 64, 64]] }, SOUT = { ball: "M50 7a43 43 0 1 0 .01 0Z", cube: "M50 6 92 28V73L50 96 8 73V28ZM8 28 50 50 92 28M50 50V96" };
+const robotIn2 = (on, col) => {
+  let s = "";
+  Object.keys(ROBOT2).forEach((n, i) => {
+    for (const [x, y, w, h, r, k] of ROBOT2[n]) s += '<g transform="translate('.concat(x, " ").concat(y, ") scale(").concat(w / 100, " ").concat(h / 100, ")").concat(r ? " rotate(".concat(r, " 50 50)") : "").concat(k ? " translate(50 50) skewY(".concat(k, ") translate(-50 -50)") : "", '">').concat(on.includes(n) ? shapeIn(n, col[n] || SPAL[i]) : '<path d="'.concat(SPATH[n] || SOUT[n], '" fill="rgba(255,255,255,.12)" stroke="#fff4df" stroke-width="').concat(400 / Math.max(w, h), '" stroke-dasharray="14 10" stroke-linejoin="round"/>'), "</g>");
+    if (n === "ball" && on.includes(n)) s += '<circle cx="84" cy="62" r="10" fill="#fff"/><circle cx="116" cy="62" r="10" fill="#fff"/><circle cx="86" cy="63" r="5.4" fill="#241c5e"/><circle cx="114" cy="63" r="5.4" fill="#241c5e"/><path d="M87 81q13 11 26 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  });
+  return s;
+};
 const svgTex = async (key, vb, html, S = 384) => {
   if (Pic.T.has(key)) return Pic.T.get(key);
   const [, , w, h] = vb.split(" ").map(Number), i = new Image();
@@ -137,14 +146,14 @@ Object.assign(Beat, {
   },
   /* 拼机器人：缺哪个图形，就找哪个图形 */
   async robot(o) {
-    const IT = o.it.map(String), q = Quest(Object.assign({}, o, { it: IT }), IT.length), { m } = q, all = Object.keys(ROBOT), want = IT.map((t) => t.slice(1)), on = all.filter((n) => !want.includes(n)), col = {};
+    const two = !!ROBOT2[String(o.it[0]).slice(1)], RB = two ? ROBOT2 : ROBOT, inn = two ? robotIn2 : robotIn, IT = o.it.map(String).filter((t) => RB[t.slice(1)]), q = Quest(Object.assign({}, o, { it: IT }), IT.length), { m } = q, all = Object.keys(RB), want = IT.map((t) => t.slice(1)), on = all.filter((n) => !want.includes(n)), col = {};
     all.forEach((n, i) => {
       col[n] = SPAL[(i * 3 + 1) % 8];
     });
     m.play(MA.think);
     const b = board("bot"), sv = svgEl("0 0 200 250", "", "rbt"), box = el("div", "opts");
     const draw = () => {
-      sv.innerHTML = robotIn(on, col);
+      sv.innerHTML = inn(on, col);
     };
     draw();
     b.append(sv, box);
@@ -185,7 +194,7 @@ Object.assign(Beat, {
       });
       const e = await P;
       q.ok();
-      const r = sv.getBoundingClientRect(), [x, y, W_, H_] = ROBOT[n], k = r.width / 200;
+      const r = sv.getBoundingClientRect(), [x, y, W_, H_] = two ? RB[n][0] : RB[n], k = r.width / 200;
       await orbFly2(e, [r.left + (x + W_ / 2) * k, r.top + (y + H_ / 2) * k]);
       on.push(n);
       draw();
@@ -201,7 +210,7 @@ Object.assign(Beat, {
     Snd.play("power", 0.9);
     await hush(1.5);
     await G.wait(0.3);
-    const tx = await svgTex("rob:" + Math.random(), "0 0 200 250", robotIn(all, col));
+    const tx = await svgTex("rob:" + Math.random(), "0 0 200 250", inn(all, col));
     b.classList.add("bye");
     G.dim = 1;
     await G.wait(0.25);
@@ -218,15 +227,15 @@ Object.assign(Beat, {
     }
     return q.end();
   },
-  /* 拨钟：把红色的短针拨到几点 */
+  /* 拨钟：把红色的短针拨到几点；几点半的时候，长针指着 6，短针拨到两个数中间 */
   async clock(o) {
-    const t = String(o.t), H = nums(t)[0], m = G.mon;
+    const t = String(o.t), H = nums(t)[0], half = H % 1 > 0, m = G.mon;
     m.play(MA.think);
     const b = board("clkb"), sv = svgEl("0 0 100 102", "", "bigc"), tg = el("b", "dig", clkT(t));
     b.append(tg, sv);
     let h = [12, 6, 9, 3].find((v) => v !== H), a = h * 30, miss = 0, idle = 0, rep = 0, aid = false, over = false;
     const draw = () => {
-      sv.innerHTML = clockIn(12).replace(/<path d="M50 55V30"[^>]*>/, '<path d="M50 56V29" stroke="#ff3d4f" stroke-width="9" stroke-linecap="round" transform="rotate('.concat(a, ' 50 50)"/><circle cx="').concat(50 + Math.sin(a * Math.PI / 180) * 21, '" cy="').concat(50 - Math.cos(a * Math.PI / 180) * 21, '" r="7" fill="#fff" stroke="#ff3d4f" stroke-width="3"/>'));
+      sv.innerHTML = clockIn(half ? 12.5 : 12).replace(/<path d="M50 55V30"[^>]*>/, '<path d="M50 56V29" stroke="#ff3d4f" stroke-width="9" stroke-linecap="round" transform="rotate('.concat(a, ' 50 50)"/><circle cx="').concat(50 + Math.sin(a * Math.PI / 180) * 21, '" cy="').concat(50 - Math.cos(a * Math.PI / 180) * 21, '" r="7" fill="#fff" stroke="#ff3d4f" stroke-width="3"/>'));
     };
     draw();
     const line = "g" + t, ask = () => say(line);
@@ -270,7 +279,8 @@ Object.assign(Beat, {
       const up = () => {
         if (!dn || over) return;
         dn = false;
-        h = (Math.round(a / 30) + 11) % 12 + 1;
+        const z = a / 30, f = z % 1;
+        h = half && f > 0.14 && f < 0.86 ? ((z | 0) + 11) % 12 + 1.5 : (Math.round(z) + 11) % 12 + 1;
         a = h * 30;
         draw();
         if (h === H) {
@@ -282,6 +292,9 @@ Object.assign(Beat, {
           Snd.play("no", 0.6);
           m.say("laugh", 0.5);
           if (miss > 1) idle = 5;
+          if (half && miss < 3) G.wait(0.8).then(() => {
+            if (!over) ask();
+          });
         }
       };
       sv.addEventListener("pointerup", up);
@@ -323,7 +336,7 @@ Object.assign(Beat, {
     Cam.to(WIDE, 0.4);
     await G.wait(0.25);
     b.remove();
-    const n = Math.min(12, H);
+    const n = Math.min(12, H | 0);
     for (let i = 1; i <= n; i++) {
       Snd.play("tick", 1, 1.5);
       Snd.play("clank", 0.5, 1.6);
@@ -459,7 +472,7 @@ const orbFly2 = (e, to) => {
     o.style.transform = "translate(".concat(lerp(x0, to[0], k), "px,").concat(lerp(y0, to[1], k) - Math.sin(k * Math.PI) * E.h * 0.08, "px) translate(-50%,-50%) scale(").concat(lerp(1, 0.6, k), ")");
   }).then(() => o.remove());
 };
-const NEWM = { 3: ["slice", "claw"], 4: ["sling", "maze"], 5: ["bridge", "puzzle"], 6: ["fish", "torch"], 7: ["run", "slice"], 8: ["fish", "bridge"] };
+const NEWM = { 3: ["slice", "claw"], 4: ["sling", "maze"], 5: ["bridge", "puzzle"], 6: ["fish", "torch"], 7: ["run", "slice"], 8: ["fish", "bridge"], 9: ["sling", "slice"], 10: ["maze", "claw"], 11: ["torch", "run"], 12: ["claw", "maze"], 13: ["fish", "sling"], 14: ["bridge", "run"], 15: ["slice", "torch"], 16: ["sling", "maze"], 17: ["fish", "claw"] };
 const gamesTo = (cp) => [...new Set(Object.keys(NEWM).filter((c) => +c <= cp).flatMap((c) => NEWM[c]))].filter((k) => k !== "puzzle");
 let lastM = [];
 const mixer = (L, n) => {

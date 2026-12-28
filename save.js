@@ -126,7 +126,7 @@ const Save = {
       if (i < NMON) d.fed[i] += +n || 0;
     });
     for (const k in s.ate || {}) d.ate[k] = Math.max(d.ate[k] || 0, +s.ate[k] || 0);
-    if (s.tale) d.tale = 1;
+    d.tale = Math.max(d.tale || 0, Math.min(2, +s.tale || 0));
     for (const k in s.bk || {}) d.bk[k] = Math.max(d.bk[k] || 0, Math.min(99, +s.bk[k] || 0));
     for (const k of ["s", "r"]) for (const x in (s.ph || {})[k] || {}) {
       const a = d.ph[k][x], b = s.ph[k][x];
