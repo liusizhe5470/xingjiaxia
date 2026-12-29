@@ -1,6 +1,6 @@
 "use strict";
 const named = (w, t) => {
-  if (w === "en") return Voice.engine() === "pack" ? ["sl_" + t, "c_" + t] : "c_" + t;
+  if (w === "en") return "c_" + t;
   const o = "o" + t, p = nm(w, t);
   return LINES[o] && !Clips.has.has(p) ? o : p;
 };
@@ -255,7 +255,7 @@ Object.assign(Beat, {
         gapT -= dt;
         if (WQ.length && gapT <= 0 && !Voice.on) {
           Phon.snd(WQ.shift());
-          gapT = 0.42;
+          gapT = 0.66;
         }
         idle += dt;
         if (idle > 2.6 && !Hand.fn) {
@@ -489,7 +489,7 @@ Object.assign(Beat, {
     Cam.to(Object.assign({}, BAT, { shift: 0.17 }), 0.6);
     Tray.set(plq);
     m.say("laugh", 0.7);
-    const ask = () => say(w === "ma" ? LINES["F" + t] ? "F" + t : SEQ.map((v) => "n" + v) : w === "en" ? "p_" + t : ln("j", w, t));
+    const ask = () => say(w === "ma" ? LINES["F" + t] ? "F" + t : SEQ.map((v) => "n" + v) : w === "en" ? "j_" + t : ln("j", w, t));
     say("fly", { min: 0.8 }).then(() => {
       if (!over) ask();
     });
@@ -1269,7 +1269,7 @@ Beat.boss = async (o) => {
     say("b_fail");
     await G.wait(1.2);
     const b = el("button", "fire ok again");
-    b.append(el("b", "", w === "en" ? "Again!" : "再来！"));
+    b.append(el("b", "", "再来！"));
     Tray.set(b);
     await Tray.choose([b], () => {
       Hand.at(b);

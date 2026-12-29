@@ -79,7 +79,5 @@ for (const w of ["zh", "en"]) BOOKS[w].forEach((b, c) => [b.t, ...b.p].forEach((
   for (const { t } of bookTok(w, s)) LINES[tokId(w, t, c)] = w === "zh" ? t + "！" : ["en", CAP(t.toLowerCase()) + "!"];
 }));
 Object.assign(LINES, { bk_new: "哇，送你一本小书！点一点，打开它！", bk_tap: "点一点字，它会念给你听！", bk_you: "这一次，你来念！不认识的字，点一点它！", bk_end: "读完啦！你会自己读书啦！", "bk_end#1": "真棒！这本小书，你读完啦！", bk_lock: "打败这里的大王，就送你一本小书！", bk_map: "你有一本新的小书，点一点，打开看看吧！" });
-Object.assign(LINES_E, { bk_new: "Wow! A new book for you! Tap it to open it!", bk_tap: "Tap a word, and it will talk to you!", bk_you: "Now you read it! Tap a word if you need help!", bk_end: "The end! You can read a book!", "bk_end#1": "Good job! You read the whole book!", bk_lock: "Beat the boss here, and you will get a book!", bk_map: "You have a new book! Tap it to open it!" });
 ALT.bk_end = [LINES["bk_end#1"]];
-ALT["bk_end~e"] = [LINES_E["bk_end#1"]];
 Rec.groups.push(["小书里说的话", ["bk_new", "bk_tap", "bk_you", "bk_end", "bk_lock", "bk_map"]], ...["zh", "en"].map((w) => [w === "zh" ? "汉字小书（每一页）" : "英语小书（每一页）", BOOKS[w].flatMap((b, c) => [...b.p.keys()].map((i) => "B".concat(w).concat(c, "_").concat(i + 1)))]));

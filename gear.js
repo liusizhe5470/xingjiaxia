@@ -1,6 +1,5 @@
 "use strict";
 Object.assign(LINES, { gr_up: "你越来越厉害啦！我们来点难的！", gr_dn: "没关系，我们慢慢来！", gr_boss: "太厉害啦！想不想直接挑战大王？", gr_see: "先看一看，记住它！" });
-Object.assign(LINES_E, { gr_up: "You are getting so good! Let's try a harder one!", gr_dn: "It's okay! Let's take it slowly!", gr_boss: "Amazing! Do you want to fight the boss now?", gr_see: "Look carefully. Remember it!" });
 const LOOK = [
   "大人火小水木",
   "日月田口白目",

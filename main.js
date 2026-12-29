@@ -129,7 +129,7 @@ const boot = async (state) => {
     if (G.phase === "title") G.home();
   });
   Pack.load().then((ok) => {
-    if (ok) for (const k of ["a", "ae", ...Save.d.tale ? [] : ["t0"]]) Pack.file(k);
+    if (ok) for (const k of ["a", ...Save.d.tale ? [] : ["t0"]]) Pack.file(k);
   });
   (async () => {
     for (const n of ["sfx", "vox", "vox2", "zoo", "sup"]) await Snd.grp(n);

@@ -499,5 +499,4 @@ Object.assign(Beat, {
   }
 });
 Object.assign(LINES, { m_look: "看一看，记住它们！", m_gone: "少了谁？找出来！" });
-Object.assign(LINES_E, { m_look: "Look! Remember them all!", m_gone: "One is gone! Which one?" });
 Object.assign(NEWM, { 9: ["egg", "slice"], 10: ["gone", "maze"], 11: ["egg", "torch"], 12: ["cake", "claw"], 13: ["cake", "fish"], 14: ["gone", "run"], 15: ["stars", "slice"], 16: ["stars", "sling"], 17: ["cake", "stars"] });

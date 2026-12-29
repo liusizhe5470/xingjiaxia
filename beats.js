@@ -294,7 +294,7 @@ const Beat = {
     }
     const Q = GR[w] || [...w].map((l) => ({ l, s: "-" })), C = Q.map((q) => q.l);
     let miss = 0, left = C.length, landed = 0;
-    const plq = el("div", "plq"), sl = C.map((c, i) => {
+    const plq = el("div", "plq" + (C.length > 5 ? " lng" : "")), sl = C.map((c, i) => {
       const d = el("span", "sl" + (c.length > 1 ? " w2" : "")), g = el("i", "", c);
       if (L === 3 && i) g.style.visibility = "hidden";
       d.append(g);
@@ -395,7 +395,7 @@ const Beat = {
       };
     });
     Learn.mark("en", w, w, miss > 1 ? 2 : miss, 0);
-    await G.wait(0.42);
+    await G.wait(0.7);
     sl.forEach((d) => d.classList.remove("say"));
     if (GR[w]) await Phon.sweep(w, sl);
     say("c_" + w);
@@ -1255,7 +1255,7 @@ const Beat = {
     say("combo");
     let n = 0, t = 0, T = 4.5, last = 9;
     const cn = el("div", "combo"), cb = el("b", "", "0");
-    cn.append(cb, el("span", "", G.sub === "en" ? "hits" : "连击"));
+    cn.append(cb, el("span", "", "连击"));
     const cf = Fl.add(cn, { x: 0.26, y: 0.34, s: 0, bx: 0, by: 0 });
     const J = [HA.jabR, HA.jabL, HA.jabR, HA.jabK];
     await new Promise((done) => {
@@ -1285,7 +1285,7 @@ const Beat = {
           m.flash = [1, 0.85, 0.6, 0.5 * (1 - k)];
         });
         if (n % 10 === 0) {
-          UI.banner(n + (G.sub === "en" ? " hits!" : " 连击！"), 0.5);
+          UI.banner(n + " 连击！", 0.5);
           Snd.play("up", 0.8);
           FX.stars(p, 14);
         }
@@ -1330,7 +1330,7 @@ const Beat = {
     cf.dead = 1;
     G.rush = 0;
     Snd.play("cheer2", 0.7);
-    if (n) UI.banner(n + (G.sub === "en" ? " hits!" : " 连击！"), 1.1);
+    if (n) UI.banner(n + " 连击！", 1.1);
     await G.wait(1);
     m.dizzy = 0;
     await h.play([[0, {}], [0.3, { y: 0.8, x: -1.9 }, "out"], [0.6, { y: 0, x: -3.7 }, "in"]], { hold: true });

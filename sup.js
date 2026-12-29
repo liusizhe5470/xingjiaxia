@@ -211,7 +211,7 @@ const Sup = {
   },
   // 打中时砸下来的大字
   stamp(e, big) {
-    const en = G.sub === "en", b = el("div", "stamp" + (big ? "" : " s")), c = Sup.art(en ? "SUPER!" : "克制！", e, 400), u = el("span", "", en ? "What a hit!" : "一招打倒");
+    const en = G.sub === "en", b = el("div", "stamp" + (big ? "" : " s")), c = Sup.art("克制！", e, 400), u = el("span", "", "一招打倒");
     b.append(c, u);
     const S = VXS[e];
     u.style.background = "rgb(".concat(S[0].map((v) => v * 255 | 0).join(","), ")");

@@ -1,16 +1,13 @@
 "use strict";
 const PETN = { wala: "Big Mouth", dong: "Ice Pop", hong: "Volcano", bobo: "Bubble", gun: "Fuzzy", bao: "Dino", jia: "Snappy", ka: "Robot", pot: "Flower", pud: "Pudding", ali: "Spacey", xue: "Snowy", tuo: "Spinny", lei: "Thunder" };
 for (const c in ZH) LINES["P" + c] = "它想吃这块饼干！".concat(c, "，").concat(ZH[c][2], "！");
-for (const w in EN) LINES["P_" + w] = ["en", "".concat(CAP(w), "! It wants the ").concat(w, " cookie. Find ").concat(w, "!")];
 for (const t of new Set(WORLD.ma.it.flat())) {
   const k = kind(t), r = readT(t);
   LINES["P" + t] = k === "num" ? "它想吃".concat(r, "号饼干！找一找，").concat(r, "！") : k === "clk" ? "它想吃".concat(r, "的饼干！找一找，哪个钟是").concat(r, "？") : k === "shp" ? "它想吃".concat(r, "的饼干！找一找，").concat(r, "！") : "它想吃饼干！".concat(askT(t));
 }
 Object.assign(LINES, { pt_hi: "它肚子饿啦！", pt_full: "吃饱啦，真好吃！", pt_up: "哇，它长大啦！", pt_max: "哇，它长成大怪兽啦！", pt_help: "它说，今天帮你打怪兽！", pt_next: "还有朋友肚子饿，点一点，喂喂它！", pt_go: "大家都吃饱啦，去打怪兽吧！", pt_done: "它吃饱啦，明天再来喂它吧！", pt_map: "怪兽朋友肚子饿啦，去喂喂它吧！" });
-Object.assign(LINES_E, { pt_hi: "It's hungry!", pt_full: "Yum yum! All full!", pt_up: "Wow! It is growing!", pt_max: "Wow! It is all grown up!", pt_help: "It will help you fight today!", pt_next: "Another friend is hungry. Tap it!", pt_go: "Everyone is full. Let's go and fight!", pt_done: "It is full. Feed it tomorrow!", pt_map: "Your monster friend is hungry. Go and feed it!" });
 for (let n = 1; n < 7; n++) {
   LINES["pt_" + n] = "再吃".concat(zhCnt(n), "顿，就长大啦！");
-  LINES_E["pt_" + n] = n > 1 ? "".concat(n, " more meals, and it will grow!") : "One more meal, and it will grow!";
 }
 for (const k of SPECS) {
   const s = SPEC[k].short;
@@ -18,11 +15,8 @@ for (const k of SPECS) {
   LINES["Yc_" + k] = "大声喊，".concat(s, "，快来帮忙！");
   LINES["Yh_" + k] = "按住哨子，叫".concat(s, "来帮忙！");
   LINES["Yi_" + k] = "".concat(s, "来帮忙啦！");
-  Object.assign(LINES_E, { ["N_" + k]: "Help!", ["Yc_" + k]: "Shout for help! Help!", ["Yh_" + k]: "Hold the whistle! Call your friend!", ["Yi_" + k]: "".concat(PETN[k], " is here to help!") });
-  BAN[s + "来啦！"] = PETN[k] + " is here!";
 }
-BAN["长大啦！"] = "It grew!";
-Rec.groups.push(["喂怪兽", ["pt_hi", "pt_full", "pt_up", "pt_max", ...[1, 2, 3, 4, 5, 6].map((n) => "pt_" + n), "pt_help", "pt_next", "pt_go", "pt_done", "pt_map"]], ["喂怪兽的汉字", Object.keys(ZH).map((c) => "P" + c)], ["喂怪兽的单词", Object.keys(EN).map((w) => "P_" + w)], ["大声喊的汉字", Object.keys(ZH).map((c) => "Y" + c)], ["大声喊的单词", Object.keys(EN).map((w) => "Y_" + w)], ["叫朋友来帮忙", ["s_loud", "s_auto", ...SPECS.flatMap((k) => ["Yc_" + k, "Yh_" + k, "Yi_" + k])]]);
+Rec.groups.push(["喂怪兽", ["pt_hi", "pt_full", "pt_up", "pt_max", ...[1, 2, 3, 4, 5, 6].map((n) => "pt_" + n), "pt_help", "pt_next", "pt_go", "pt_done", "pt_map"]], ["喂怪兽的汉字", Object.keys(ZH).map((c) => "P" + c)], ["大声喊的汉字", Object.keys(ZH).map((c) => "Y" + c)], ["叫朋友来帮忙", ["s_loud", "s_auto", ...SPECS.flatMap((k) => ["Yc_" + k, "Yh_" + k, "Yi_" + k])]]);
 const Pet = {
   NEED: [0, 2, 6, 12],
   SIZE: [0.52, 0.68, 0.84, 1],
@@ -43,7 +37,7 @@ const Pet = {
   hungry: (w) => Pet.mine().filter((k) => !Pet.ate(k, w)),
   can: (w) => learned(w).length > 2 && Pet.mine().length > 0,
   face: (k) => "card".concat(SPEC[k].id ? SPEC[k].id + 1 : "", ".webp"),
-  name: (k) => G.sub === "en" ? PETN[k] : SPEC[k].short,
+  name: (k) => SPEC[k].short,
   // 今天来帮忙的是谁：最后喂的那只
   mate() {
     const p = Save.d.pal, k = p && p.d === Day.now() ? SPECS[p.i] : null;
@@ -103,7 +97,7 @@ const Pet = {
     }));
   },
   info(k, i) {
-    const e = G.sub === "en", n = Pet.lv(k), f = Pet.fed(k), a = Pet.NEED[n], z = Pet.NEED[n + 1], l = Pet.left(k);
+    const n = Pet.lv(k), f = Pet.fed(k), a = Pet.NEED[n], z = Pet.NEED[n + 1], l = Pet.left(k);
     $("pnm").textContent = Pet.name(k);
     $("pst").replaceChildren(...[0, 1, 2].map((j) => {
       const s = starSvg();
@@ -111,7 +105,7 @@ const Pet = {
       return s;
     }));
     $("ppb").style.width = (z ? Math.max(5, (f - a) / (z - a) * 100) : 100) + "%";
-    $("ptx").textContent = !z ? e ? "All grown up!" : "长到最大啦！" : e ? "".concat(l, " more ").concat(l > 1 ? "meals" : "meal", " to grow") : "再吃 ".concat(l, " 顿就长大");
+    $("ptx").textContent = !z ? "长到最大啦！" : "再吃 ".concat(l, " 顿就长大");
     if (i !== void 0) $("pml").replaceChildren(...[0, 1, 2].map((j) => {
       const s = el("span", j < i ? "on" : "");
       s.append(j < i ? icon("i-heart") : Pet.mini());
@@ -378,14 +372,14 @@ const Pet = {
     Pet.q = false;
     Eye.tag();
     const m = G.mon, e = w === "en", H = Pet.hungry(w), n = H.includes(k) ? k : H.slice().sort((a, b2) => Pet.fed(b2) - Pet.fed(a))[0], go = el("button", "bt pgo"), L = [go];
-    go.append(icon("i-fist"), el("b", "", e ? "Fight!" : "去打怪兽"));
+    go.append(icon("i-fist"), el("b", "", "去打怪兽"));
     let nx = null;
     if (n) {
       nx = el("button", "bt b pgo");
       const im = el("img");
       im.src = Pet.face(n);
       im.alt = "";
-      nx.append(im, el("b", "", e ? "Feed " + PETN[n] : "喂" + SPEC[n].short));
+      nx.append(im, el("b", "", "喂" + SPEC[n].short));
       L.unshift(nx);
     }
     m.play(MA.dance, { loop: true, dur: 1e4 });
@@ -420,7 +414,7 @@ G.pet = async (w, k) => {
   }
   if (!F.includes(k)) k = Pet.first(w);
   const r = G.run, old = Pet.ate(k, w), M = old ? null : Pet.menu(k, w), pics = M && w !== "ma" ? [...M.L, ...M.O.flat()] : [];
-  $("ptt").textContent = w === "en" ? "Feed the monsters" : "喂怪兽";
+  $("ptt").textContent = "喂怪兽";
   Pet.faces(w, k);
   Pet.info(k, old ? 3 : M.i);
   if (!Mons.ok[k] || !W.has("farm") || !Xf.ready(w) || !Pic.ready(w, pics)) {

@@ -28,18 +28,13 @@ const Rank = {
 };
 const zhN = (n) => n <= 100 ? zhNum(n) : "".concat(n >= 200 ? "二" : "一", "百") + (n % 100 === 0 ? "" : n % 100 < 10 ? "零" + zhNum(n % 100) : (n % 100 < 20 ? "一" : "") + zhNum(n % 100));
 Object.assign(LINES, { sh_o: "看看我的收藏！", sh_no: "还没有武器。快去闯关，打败怪兽就能拿到！", sh_try: "看招！", sh_mon: "这是我的怪兽朋友！" });
-Object.assign(LINES_E, { sh_o: "Look at my weapons!", sh_no: "No weapons yet. Let's beat a monster!", sh_try: "Watch this!", sh_mon: "This is my monster friend!" });
 Rank.N.forEach((n, i) => {
   LINES["sh_r" + i] = "升级啦！我是".concat(n, "！");
-  LINES_E["sh_r" + i] = "Level up! Great job!";
 });
 Object.assign(LINES, { sh_lx: "往后再闯几关，就能拿到它！", sh_ax: "再玩一次那一关，就能拿到它！" });
-Object.assign(LINES_E, { sh_lx: "Win some more levels to get it!", sh_ax: "Play that level again to get it!" });
 for (let i = 1; i <= 90; i++) {
   LINES["sh_l" + i] = "过了第".concat(zhNum(i), "关，就能拿到它！");
-  LINES_E["sh_l" + i] = "Win level ".concat(i, " to get it!");
   LINES["sh_a" + i] = "再玩一次第".concat(zhNum(i), "关，就能拿到它！");
-  LINES_E["sh_a" + i] = "Play level ".concat(i, " again to get it!");
 }
 for (const c in ZH) LINES["r" + c] = "".concat(c, "！").concat(ZH[c][2], "！");
 const SUPL = [["star", "star", "流星拳", "#ff8a2a"], ["wind", "wind", "龙卷风", "#1c86d8"], ["pals", "whistle", "大冲锋", "#1c9a5c"]];

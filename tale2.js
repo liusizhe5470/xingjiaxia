@@ -12,21 +12,8 @@ Object.assign(LINES, {
   u_all: "天上的星星，全都回家啦！谢谢你，小英雄！",
   u_all2: "从今天起，星星和灯，每天晚上一起亮晶晶！"
 });
-Object.assign(LINES_E, {
-  u_1: "The city lights are on. The stars look down. So pretty!",
-  u_2: "They look, and look, and... oh no! All the stars fall down!",
-  u_3: "The monsters say: Wow! So shiny! And they take the stars home.",
-  u_4: "Now the sky is dark. Time to go, little hero!",
-  u_5: "Win the battles, and put the stars back in the sky!",
-  u_give: "Look! It gives the star back!",
-  u_up: "The star is home again!",
-  u_en: "Wow! It is a whale! A whale made of stars!",
-  u_all: "All the stars are home! Thank you, little hero!",
-  u_all2: "Now the stars and the lights shine together, every night!"
-});
 for (let n = 1; n < 27; n++) {
   LINES["u_left" + n] = n === 1 ? "还有最后一颗星星，等着我们去找！" : "还有".concat(n === 2 ? "两" : zhNum(n), "颗星星，等着我们去找！");
-  LINES_E["u_left" + n] = n === 1 ? "Only one more star to find!" : "".concat(n, " more stars to find!");
 }
 Rec.groups.push(["小故事（星星）", ["u_1", "u_2", "u_3", "u_4", "u_5", "u_give", "u_up", "u_zh", "u_ma", "u_all", "u_all2"]]);
 const Sky9 = {
@@ -261,7 +248,7 @@ const Sky9 = {
     }, "out");
     await say("u_4");
     say("u_5");
-    await Tale.next(en ? "Go!" : "出发！", 8);
+    await Tale.next("出发！", 8);
     UI.skip(false);
     Tale.leave();
   },

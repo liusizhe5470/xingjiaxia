@@ -26,7 +26,6 @@ Object.assign(LINES, {
   last: "今天再打一关，就要休息啦！",
   over: "今天玩够啦！星甲侠要睡觉了，我们明天再来玩吧！"
 });
-LINES_E.last = "One more today, then we rest!";
 for (const k in CALLS) LINES["r_" + k] = "是".concat(CALLS[k][1], "在叫！");
 Rec.groups.push(["休息时说的话", ["rest", "r_far", "r_see", "r_wink", "r_back", "r_shut", "r_open", "r_more", "r_yes", ...Object.keys(CALLS).map((k) => "r_" + k), "r_full", "last", "over"]]);
 const Eye = {
@@ -118,7 +117,7 @@ const Eye = {
   tag() {
     const n = Save.trial ? "" : Eye.now(), p = G.phase;
     if (p === "isle") document.querySelector("#isle .ttl").textContent = n === "near" ? "今天还能打一关！" : "选一座小岛吧！";
-    else if (p === "map" && n === "near") $("mrg").textContent = G.sub === "en" ? "Last one today!" : "今天还能打一关！";
+    else if (p === "map" && n === "near") $("mrg").textContent = "今天还能打一关！";
     else if (p === "card" && Eye.lab) {
       $("agb").textContent = { over: "今天收工啦", due: "休息一下", near: "今天最后一关" }[n] || Eye.lab;
       $("again").hidden = Eye.hid && n !== "over";

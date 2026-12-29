@@ -573,4 +573,3 @@ const MATE4 = {
 Object.assign(CARDTX, { xue: "一身白毛，冷得直打呼噜。以前爱滚大雪球吓人，现在教大家堆雪人。", tuo: "上好发条就转个不停。以前到处乱撞，现在带大家转圈圈。", lei: "肚子前面挂着一面鼓，一敲就打雷。以前爱吓唬人，现在给小花浇水。" });
 Object.assign(MUS, { xue: "ice", tuo: "toy", lei: "cloud" });
 Object.assign(LINES, { i_xue: "好大的雪球！雪怪来啦！准备战斗！", i_tuo: "转呀转！陀螺怪来啦！准备战斗！", i_lei: "轰隆隆！雷云怪来啦！准备战斗！", g_xue: "雪怪小弟滚过来啦！", g_tuo: "陀螺小弟转过来啦！", g_lei: "雷云小弟飘过来啦！", e_xue: "它说对不起，要给大家堆雪人！", e_tuo: "它说对不起，要带大家转圈圈！", e_lei: "它说对不起，要给小花浇浇水！" });
-Object.assign(LINES_E, { i_xue: "What a big snowball! It's the Snow Monster! Get ready!", i_tuo: "Round and round! It's the Spinning Monster! Get ready!", i_lei: "Boom! Boom! It's the Thunder Monster! Get ready!", g_xue: "A little Snow Monster rolls in!", g_tuo: "A little Spinning Monster spins in!", g_lei: "A little Thunder Monster floats in!", e_xue: "It says sorry! It will make a snowman for us!", e_tuo: "It says sorry! We can spin round and round!", e_lei: "It says sorry! It will water the flowers!" });

@@ -121,11 +121,8 @@ const Mic = {
   if (o && o.top > -45 && o.top < 0) Mic.top = o.top;
 }
 for (const c in ZH) LINES["Y" + c] = "大声喊，".concat(c, "！");
-for (const w in EN) LINES["Y_" + w] = ["en", "Shout! ".concat(CAP(w), "!")];
 for (const t of new Set(WORLD.ma.it.flat())) LINES["Y" + t] = "大声喊，".concat(isN(t) ? zhNum(val(t)) : readT(t), "！");
 Object.assign(LINES, { s_loud: "再大声一点！", s_auto: "没关系，星甲侠来喊！" });
-Object.assign(LINES_E, { s_loud: "Louder!", s_auto: "That's okay! I will shout!", hold2: "Hold it! Don't let go!" });
-Object.assign(BAN, { "好！": "Good!", "大招！": "Big one!", "超级大招！": "SUPER!" });
 const Shout = {
   live: false,
   no: 0,

@@ -816,8 +816,8 @@ const Book = {
       const r = G.run, box = $("bkcv"), cv = Book.cover(w, c, o.gift ? "gift" : ""), hd = $("bkhd");
       $("book").className = "full cv";
       box.replaceChildren(cv);
-      hd.textContent = o.gift ? w === "en" ? "A new book for you!" : "送你一本小书！" : "";
-      $("bklt").textContent = o.gift ? w === "en" ? "Later" : "以后再看" : "";
+      hd.textContent = o.gift ? "送你一本小书！" : "";
+      $("bklt").textContent = o.gift ? "以后再看" : "";
       $("bklt").hidden = !o.gift;
       Snd.stopMusic(0.8);
       Snd.want = null;
@@ -1211,7 +1211,7 @@ const Book = {
     const cv = Book.cover(w, c, "end");
     cv.append(starSvg());
     $("bkcv").replaceChildren(cv);
-    $("bkhd").textContent = e ? "The End!" : "读完啦！";
+    $("bkhd").textContent = "读完啦！";
     $("bklt").hidden = true;
     Snd.play("card", 0.8, 0.8);
     await G.wait(0.45);
@@ -1221,8 +1221,8 @@ const Book = {
     Snd.play("yay", 0.8, 1, 0.15);
     FX.confetti(90);
     const A = el("button", "bt b"), B = el("button", "bt");
-    A.append(icon("i-say"), el("b", "", e ? "Again" : "再读一遍"));
-    B.append(el("b", "", e ? "OK" : "好啦"));
+    A.append(icon("i-say"), el("b", "", "再读一遍"));
+    B.append(el("b", "", "好啦"));
     const a = $("bkac");
     a.replaceChildren(A, B);
     let go = false;

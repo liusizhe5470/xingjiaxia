@@ -12,21 +12,8 @@ Object.assign(LINES, {
   br_all: "彩虹桥拼好啦！小朋友们，可以回家啦！谢谢你，小英雄！",
   br_all2: "以后每次下过雨，抬头看一看，彩虹会来跟你打招呼！"
 });
-Object.assign(LINES_E, {
-  br_1: "The rain stops. Look! A rainbow bridge in the sky!",
-  br_2: "The monsters run up the bridge. Jump, jump, jump!",
-  br_3: "Crash! The rainbow bridge falls down, piece by piece!",
-  br_4: "Oh no! Now the children on the cloud cannot go home!",
-  br_5: "Don't worry! Win the battles, and build the rainbow again!",
-  br_give: "Look! It gives the rainbow back!",
-  br_up: "Click! One more piece!",
-  br_en: "Wow! The yellow part is done!",
-  br_all: "The rainbow bridge is done! Now they can go home! Thank you, little hero!",
-  br_all2: "When the rain stops, look up! The rainbow will say hello!"
-});
 for (let n = 1; n < 27; n++) {
   LINES["br_left" + n] = n === 1 ? "还差最后一块，彩虹桥就拼好啦！" : "还有".concat(n === 2 ? "两" : zhNum(n), "块彩虹，等着我们去找！");
-  LINES_E["br_left" + n] = n === 1 ? "Only one more piece to find!" : "".concat(n, " more pieces to find!");
 }
 Rec.groups.push(["小故事（彩虹）", ["br_1", "br_2", "br_3", "br_4", "br_5", "br_give", "br_up", "br_zh", "br_ma", "br_all", "br_all2"]]);
 const Arc = {
@@ -412,7 +399,7 @@ const Arc = {
       h.r = -0.25 * (1 - k);
     }, "out");
     say("br_5");
-    await Tale.next(en ? "Go!" : "出发！", 9);
+    await Tale.next("出发！", 9);
     off();
     Arc.K.style.transform = "";
     UI.skip(false);

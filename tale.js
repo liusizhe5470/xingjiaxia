@@ -15,10 +15,8 @@ Object.assign(LINES, {
   t_go: "昨天的影子是谁呢？快去看一看！",
   t_it: "原来，昨天的影子就是它呀！"
 });
-Object.assign(LINES_E, { t_give: "Look! It gives the lights back!", t_lit: "Wow! The lights are on!", t_all: "All the lights are on! Thank you, little hero!", t_all2: "The monsters are not afraid of the dark now!", t_it: "Look! It is the shadow from last night!" });
 for (let n = 1; n < 27; n++) {
   LINES["t_left" + n] = n === 1 ? "还有最后一片灯，等着我们去找！" : "还有".concat(n === 2 ? "两" : zhNum(n), "片灯，等着我们去找！");
-  LINES_E["t_left" + n] = n === 1 ? "Only one more light to find!" : "".concat(n, " more lights to find!");
 }
 Rec.groups.push(["小故事", ["t_1", "t_2", "t_3", "t_4", "t_5", "t_6", "t_7", "t_give", "t_lit", "t_all", "t_all2", "t_who", "t_go", "t_it"]]);
 const Tale = {

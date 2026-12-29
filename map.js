@@ -85,7 +85,7 @@ G.map = (w, ch, kv) => {
   $("map").style.setProperty("--sky", "url(".concat(skyOf(ch), ")"));
   $("map").className = "full m" + ch + " r" + rg;
   $("mt").textContent = WORLD[w].ch[ch];
-  $("mrg").textContent = (termOf(ch) ? e ? "Part ".concat(termOf(ch) + 1, " · ") : "第 ".concat(termOf(ch) + 1, " 期 · ") : "") + REGION[rg][e ? 1 : 0];
+  $("mrg").textContent = (termOf(ch) ? "第 ".concat(termOf(ch) + 1, " 期 · ") : "") + REGION[rg][0];
   $("mprev").disabled = ch === 0;
   $("mnext").disabled = ch === NCP - 1;
   bagN($("mbag"));
@@ -154,8 +154,8 @@ G.map = (w, ch, kv) => {
       const Q = L.it.map(shortT), one = Q.some((q) => q.length > 3 || q.includes("?"));
       for (const q of one ? [Q[1]] : Q) top.append(el("b", "nux" + (one ? " xs" : q.length > 2 ? " s" : " m"), q));
     } else L.it.forEach((t) => top.append(picEl(picOf(w, t), "np")));
-    const lab = el("span", "nl", L.rev ? e ? "Boss " + (ch + 1) : "大王 " + (ch + 1) : L.tp === "mix" ? { zh: "组词", en: "spell", ma: "混合练习" }[w] : L.tp === "sent" ? { zh: "连句子", en: "sentences", ma: "挑战" }[w] : w === "ma" ? "第 " + (i + 1) + " 关" : L.it.join(" "));
-    if (e) lab.classList.add("lt");
+    const lab = el("span", "nl", L.rev ? "大王 " + (ch + 1) : L.tp === "mix" ? { zh: "组词", en: "拼单词", ma: "混合练习" }[w] : L.tp === "sent" ? { zh: "连句子", en: "连句子", ma: "挑战" }[w] : w === "ma" ? "第 " + (i + 1) + " 关" : L.it.join(" "));
+    if (e && !/[一-龥]/.test(lab.textContent)) lab.classList.add("lt");
     if (e && lab.textContent.length > 14) lab.classList.add("l2");
     b.append(lab);
     const st = el("span", "nst"), n = Save.d.star[w][i] || 0;
@@ -240,7 +240,7 @@ G.loot = async (L) => {
   box.innerHTML = "";
   ch.className = "";
   ch.src = "pic/chest.webp";
-  hd.textContent = w === "en" ? "Open the box!" : "点一点，打开宝箱！";
+  hd.textContent = "点一点，打开宝箱！";
   Snd.play("up", 0.7);
   const t0 = setTimeout(() => {
     if (G.run === r) Hand.at(ch);
@@ -261,9 +261,9 @@ G.loot = async (L) => {
   if (sup) {
     Save.gainSup(f);
     const [v, p, t, c] = [["star", "star", "流星拳", 0], ["wind", "wind", "龙卷风", 1], ["pals", "whistle", "大冲锋", 2]][L.ch], b = el("div", "fin f" + c);
-    b.append(picEl(p), el("b", "", w === "en" ? ["Star Punch", "Tornado", "Charge"][c] : t));
+    b.append(picEl(p), el("b", "", t));
     box.append(b);
-    hd.textContent = w === "en" ? "A super power!" : "学会了超级绝招！";
+    hd.textContent = "学会了超级绝招！";
     Snd.play("yay", 0.9);
     say(["got", "f_" + f + "2"], { show: false });
     got = t;
@@ -278,7 +278,7 @@ G.loot = async (L) => {
       return b2;
     });
     box.append(...C);
-    hd.textContent = w === "en" ? "Choose a new weapon!" : "挑一样新武器带走！";
+    hd.textContent = "挑一样新武器带走！";
     say("got", { show: false });
     const t1 = setTimeout(() => {
       if (G.run === r) Hand.at(pick(C));
@@ -293,7 +293,7 @@ G.loot = async (L) => {
     Snd.play("yay", 0.9);
     Snd.play("ok", 0.8);
     say(w === "zh" ? "w" + got : w === "en" ? "n_" + got : nm(w, got), { show: false });
-    await pause(w === "en" ? 1.6 : 1.1);
+    await pause(w === "en" ? 2.1 : 1.1);
     if (G.run === r) await flyIn(b, r);
     await pause(0.6);
   }

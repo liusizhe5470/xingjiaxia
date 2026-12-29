@@ -118,7 +118,7 @@ const Pack = {
     Pack.p.set(k, q);
     for (const x of Pack.p.keys()) {
       if (Pack.p.size <= 26) break;
-      if (x !== "a" && x !== "ae") {
+      if (x !== "a") {
         Pack.p.delete(x);
         Pack.done.delete(x);
       }
@@ -131,7 +131,7 @@ const Pack = {
   },
   // 几样东西要用到的那几包；数字岛还要带上数字
   id: (w, t) => w === "zh" ? "c" + t : w === "en" ? "c_" + t : "q" + t,
-  of: (w, L, lv) => [...new Set([...lv ? ["a", ...w === "en" ? ["ae"] : []] : [], ...L.map((t) => Pack.ix[Pack.id(w, t)]), ...lv && lv.cp !== void 0 && Pack.ks.has(w + lv.cp + "s") && (lv.rev || lv.daily || lv.tp === "sent" || lv.tp === "mix") ? [w + lv.cp + "s"] : [], ...w === "ma" ? ["n0", ...L.map((t) => Pack.ix["n" + val(t)])] : []].filter(Boolean))],
+  of: (w, L, lv) => [...new Set([...lv ? ["a"] : [], ...L.map((t) => Pack.ix[Pack.id(w, t)]), ...lv && lv.cp !== void 0 && Pack.ks.has(w + lv.cp + "s") && (lv.rev || lv.daily || lv.tp === "sent" || lv.tp === "mix") ? [w + lv.cp + "s"] : [], ...w === "en" ? ["ph"] : [], ...w === "ma" ? ["n0", ...L.map((t) => Pack.ix["n" + val(t)])] : []].filter(Boolean))],
   ks: /* @__PURE__ */ new Set(),
   take: (K) => !Pack.ok ? Promise.resolve(true) : Promise.race([Promise.all(K.map(Pack.file)), new Promise((r) => setTimeout(r, 7e3))]),
   all: (K) => !Pack.ok || K.every((k) => Pack.done.has(k)),
@@ -179,20 +179,12 @@ const ALT = {
   friend: ["知道错了就好，我们做朋友吧！"],
   b_super: ["能量满啦，看我的必杀技！"],
   pt_full: ["真好吃！谢谢你！"],
-  t_lit: ["哇，又亮了一片！"],
-  "x_no~e": ["Almost! One more time!", "Not this one. Try again!"],
-  "b_ko~e": ["Wow! You did it!", "Amazing! What a hit!"],
-  "combo~e": ["Now! Tap it fast!"],
-  "got~e": ["Wow! A new weapon!"],
-  "t_lit~e": ["Look! So pretty!"]
+  t_lit: ["哇，又亮了一片！"]
 };
-for (const k in ALT) {
-  const e = k.endsWith("~e"), n = e ? k.slice(0, -2) : k;
-  ALT[k].forEach((t, i) => {
-    (e ? LINES_E : LINES)[n + "#" + (i + 1)] = t;
-  });
-}
-const ASKZ = { h: "找一找，是哪个字？", j: "接住它！", u: "用哪个字打它？", q: "强化武器！", b: "它最怕这个字！", e: "不是这个！再找找！", P: "它想吃这块饼干！" }, ASKE = { h: "Find the word!", q: "Power up!", p: "Let's spell!", v: "It is scared of this word!", v2: "Oops! Look again!", P: "It wants this cookie!" };
+for (const k in ALT) ALT[k].forEach((t, i) => {
+  LINES[k + "#" + (i + 1)] = t;
+});
+const ASKZ = { h: "找一找，是哪个字？", j: "接住它！", u: "用哪个字打它？", q: "强化武器！", b: "它最怕这个字！", e: "不是这个！再找找！", P: "它想吃这块饼干！" };
 const Voice = {
   mode: "auto",
   tone: "airy",
@@ -285,6 +277,7 @@ const Voice = {
     Voice.go(Voice.id);
     Voice.rowFn = null;
     Voice.id++;
+    Voice.qn++;
     if (Voice.src) {
       try {
         Voice.src.stop();
@@ -316,16 +309,30 @@ const Voice = {
   // 换一种说法；爸爸妈妈录过的那句不换
   vary(id) {
     var _a;
-    const k = G.sub === "en" && LINES_E[id] ? id + "~e" : id, A = ALT[k];
-    if (!A || !Voice.pk() || Clips.has.has(id) || Clips.has.has(k)) return id;
+    const A = ALT[id];
+    if (!A || !Voice.pk() || Clips.has.has(id)) return id;
     const n = A._n = (((_a = A._n) != null ? _a : Math.random() * (A.length + 1) | 0) + 1) % (A.length + 1);
     return n ? id + "#" + n : id;
   },
   line(id) {
-    const e = G.sub === "en" && LINES_E[id];
-    if (e) return { id: id + "~e", l: "en", t: e };
     const v = LINES[id];
     return Array.isArray(v) ? { id, l: v[0], t: v[1] } : { id, l: "zh", t: v || id };
+  },
+  /* 英语岛的口令是拼起来的：中文说怎么玩，再念要学的那个单词。1 是考他的词，只念不写。爸爸妈妈录过整句的，还用录音 */
+  mix(id) {
+    let m = /^(d|h|p|j|q|n|v|v2|P|Y)_(.+)$/.exec(id);
+    if (m && m[2] in EN) {
+      const w = "c_" + m[2], k = m[1] === "v" && ENP[m[2]] ? "vm" : m[1];
+      return k === "d" ? [[w], ["ze_d"], [w]] : [["ze_" + k], [w, "nY".includes(k) ? 0 : 1]];
+    }
+    m = /^T(en\d+_\d+)$/.exec(id);
+    return m ? [["ze_T"], ["S" + m[1], 1]] : null;
+  },
+  parts(id) {
+    const m = Voice.mix(id);
+    if (!m) return [Voice.line(Voice.vary(id))];
+    const L = m.map(([k, h]) => Object.assign(Voice.line(Voice.vary(k)), h ? { hide: 1 } : null));
+    return Clips.has.has(id) ? [{ id, l: "en", t: L.filter((s) => !s.hide).map((s) => s.t).join(" ") }] : L;
   },
   // battle calls are quick and urgent, teaching lines keep a calm pace a child can repeat
   pace: (id) => /^(i_|s_|b_|f_|g_|k_|m_fire|m_more|combo|hero|got|friend|fly|pair)/.test(id) ? 1.16 : /^(c|w|n|q|u)/.test(id) ? 1.05 : 1,
@@ -343,12 +350,13 @@ const Voice = {
   },
   state() {
     const n = Clips.has.size, e = Voice.engine(), v = Voice.find("zh"), a = n ? "优先播放您录的 ".concat(n, " 句，其他的") : "现在";
-    if (e === "pack") return a + "用配好的声音：中文是女声，英语是美式男声，夸奖、加油、讲故事的语气都不一样，不用联网。";
+    if (e === "pack") return a + "用配好的声音：中文是女声，英语单词是美式男声，字母的音是英国老师真人录的，夸奖、加油、讲故事的语气都不一样，不用联网。";
     if (window.APK) return e === "device" && XJ.ready() ? "".concat(a, "用这台平板自带的声音").concat(XJ.has("en") ? "" : "，它没有英语声音，英语会念得不准", "。") : a + "不朗读，只显示字幕。";
     return a + (e === "host_" ? "" : e === "device" ? "用这台设备自带的语音".concat(v ? "（" + v.name + "）" : "", "。") : "不朗读，只显示字幕。");
   },
   // 这一句的声音：爸爸妈妈录的，或者配好的
   clip(s) {
+    if (s.id.startsWith("sl_") && !Clips.has.has(s.id)) return Phon.spell(s.id.slice(3));
     return Clips.has.has(s.id) ? Clips.get(s.id).then((b) => {
       if (b) b._k = "rec";
       return b;
@@ -357,7 +365,7 @@ const Voice = {
       return b;
     }) : Promise.resolve(null);
   },
-  mine: (s) => Clips.has.has(s.id) || Voice.pk() && Pack.has(s.id),
+  mine: (s) => Clips.has.has(s.id) || Voice.pk() && (s.id.startsWith("sl_") ? Phon.has(s.id.slice(3)) : Pack.has(s.id)),
   // say one or more lines by id. o.soft: skip it when something is already being said
   async say(ids, o = {}) {
     var _a;
@@ -369,10 +377,10 @@ const Voice = {
       return;
     }
     Voice.stop();
-    const id = Voice.id, L = ids.map((i) => Voice.line(Voice.vary(i)));
+    const id = Voice.id, L = ids.flatMap(Voice.parts);
     Voice.wait(id);
     const est = Math.min(3.2, 0.5 + L.reduce((a, s) => a + s.t.length * (s.l === "zh" ? 0.17 : 0.065), 0));
-    if (o.show !== false && !o.soft) Voice.sub(L.map(Voice.seen).join(" "));
+    if (o.show !== false && !o.soft) Voice.sub(o.cap || L.map(Voice.seen).join(" "));
     if (Voice.mode === "off" || !Snd.on) {
       Voice.go(id);
       await pause(Math.min((_a = o.min) != null ? _a : 1.2, est));
@@ -390,6 +398,10 @@ const Voice = {
       for (let i = 0; i < L.length; i++) {
         if (!here()) return;
         const s = L[i];
+        if (i && s.l !== L[i - 1].l) {
+          await pause(0.14);
+          if (!here()) return;
+        }
         if (Voice.mine(s)) {
           const b = await (Q[i] || Voice.clip(s));
           if (!here()) return;
@@ -493,18 +505,29 @@ const Voice = {
     }
     return ok;
   },
-  // the number just tapped: said at once, and only the newest one. A voice that comes late would name the tap before
+  // the number or letter just tapped: said at once, and only the newest one (a voice that comes late would name the tap before). n: how often. The music steps back meanwhile
   qn: 0,
-  quick(id) {
+  qt: 0,
+  quick(id, n = 1) {
     const s = { id };
     if (G.ff || Voice.mode === "off" || !Snd.on || !Voice.mine(s)) return;
     const q = ++Voice.qn, t0 = performance.now();
     Voice.clip(s).then((b) => {
-      if (b && q === Voice.qn && performance.now() - t0 < 160) {
-        if (Voice.on) Voice.stop();
-        Voice.cut();
+      var _a;
+      if (!b || q !== Voice.qn || performance.now() - t0 > (n > 1 ? 900 : 300)) return;
+      if (Voice.on) Voice.stop();
+      Voice.cut();
+      const me = ++Voice.qn, d = (_a = b._d) != null ? _a : b.duration, step = Math.max(0.72, d + 0.34), more = (k) => {
+        if (me !== Voice.qn || Voice.on) return;
         Voice.play(b);
-      }
+        if (k > 1) setTimeout(more, step * 1e3, k - 1);
+      };
+      clearTimeout(Voice.qt);
+      Snd.duck(true);
+      more(n);
+      Voice.qt = setTimeout(() => {
+        if (!Voice.on) Snd.duck(false);
+      }, (step * (n - 1) + d + 0.2) * 1e3);
     });
   },
   cut() {
@@ -566,12 +589,12 @@ const Voice = {
   // 考他的那几句里有答案：念出来就行，不写在屏幕上，不然照着样子找，不用认字也能选对。没有声音的时候才照写
   seen(s) {
     if (Voice.mode === "off" || !Snd.on || Voice.engine() === "none") return s.t;
-    const id = s.id.replace(/[#~].*$/, ""), k = /^s_([a-z]+)_(.)$/.exec(id), e = /^(h|q|p|v|v2|P)_(.+)$/.exec(id), t = /^T(.+)_\d+$/.exec(id);
+    if (s.hide) return "";
+    const id = s.id.replace(/#.*$/, ""), k = /^s_([a-z]+)_(.)$/.exec(id), t = /^T(.+)_\d+$/.exec(id);
     if (k) return (k[1] === "big" ? k[2] === "大" ? "怪兽长高啦！" : "怪兽太高啦！" : s.t.slice(0, s.t.indexOf("！") + 1)) + "该用哪个字？";
     if (id.length === 2 && ASKZ[id[0]] && ZH[id[1]]) return ASKZ[id[0]].replace(id[1], "要");
-    if (e && EN[e[2]]) return ASKE[e[1]];
     if (id[0] === "V" && LINES["W" + id.slice(1)]) return "组一个词！";
-    if (t && SENTS[t[1]]) return s.l === "en" ? "Listen! Put the words in order." : "听好了，请词上车。";
+    if (t && SENTS[t[1]]) return "听好了，请词上车。";
     return s.t;
   },
   sub(t) {
@@ -665,7 +688,7 @@ const Voice = {
 };
 const pause = (s) => G.frozen && !window.__shot ? new Promise((r) => setTimeout(r, s * 1e3)) : G.wait(s);
 const Rec = {
-  groups: [["汉字口令", Object.keys(ZH).map((c) => "c" + c)], ["汉字教学（涂一涂）", Object.keys(ZH).map((c) => "d" + c)], ["英语单词", Object.keys(EN).map((w) => "c_" + w)], ["数数", Array.from({ length: 20 }, (_, i) => "n" + (i + 1))], ["数字岛的题目", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i).map((t) => "y" + t)], ["数字岛的答案", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i && kind(t) !== "num").map((t) => "x" + t)], ["组词", Object.values(WORDS).flat().map((x) => "W" + x)], ["句子", Object.keys(SENTS).flatMap((k) => SENTS[k].map((q, i) => "S".concat(k, "_").concat(i)))], ["动物叫声", Object.keys(CRY).filter((t) => t !== "bus" && t !== "van").map((t) => "a_" + t)], ["汉字决战", Object.keys(ZH).map((c) => "b" + c)], ["英语决战", Object.keys(EN).map((w) => "v_" + w)], ["提示和夸奖", ["b_ko", "b_hardn", "g_big", "b_fail", "x_no", "combo", "m_load", "m_big", "m_ord", "pair", "fly", "got", "friend"]]],
+  groups: [["汉字口令", Object.keys(ZH).map((c) => "c" + c)], ["汉字教学（涂一涂）", Object.keys(ZH).map((c) => "d" + c)], ["英语单词", Object.keys(EN).map((w) => "c_" + w)], ["数数", Array.from({ length: 20 }, (_, i) => "n" + (i + 1))], ["数字岛的题目", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i).map((t) => "y" + t)], ["数字岛的答案", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i && kind(t) !== "num").map((t) => "x" + t)], ["组词", Object.values(WORDS).flat().map((x) => "W" + x)], ["句子", Object.keys(SENTS).flatMap((k) => SENTS[k].map((q, i) => "S".concat(k, "_").concat(i)))], ["动物叫声", Object.keys(CRY).filter((t) => t !== "bus" && t !== "van").map((t) => "a_" + t)], ["汉字决战", Object.keys(ZH).map((c) => "b" + c)], ["英语岛的提示", Object.keys(LINES).filter((k) => k.startsWith("ze_"))], ["提示和夸奖", ["b_ko", "b_hardn", "g_big", "b_fail", "x_no", "combo", "m_load", "m_big", "m_ord", "pair", "fly", "got", "friend"]]],
   st: null,
   async mic() {
     if (Rec.st && Rec.st.active) return Rec.st;

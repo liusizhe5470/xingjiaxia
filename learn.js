@@ -65,7 +65,7 @@ const NOPIC = new Set(Object.keys(ZH).filter((c) => ZH[c][0] === "say"));
 const REGION = [["星光城", "Star City"], ["青草农场", "Green Farm"], ["海底世界", "Under the Sea"], ["恐龙丛林", "Dino Jungle"], ["糖果王国", "Candy Land"], ["星星太空", "Outer Space"], ["冰雪极地", "Ice World"], ["玩具城", "Toy Town"], ["彩虹云端", "Rainbow Clouds"]];
 const WORLD = {
   zh: { n: "汉字岛", c: ["#ffb224", "#e0561c"], ch: ["天和地", "身体和动物", "看世界"], it: ["水火山", "日月木", "大小人", "石风雨", "", "口手足", "牛羊马", "鱼鸟虫", "花草果", "", "云星雪", "车船门", "上下飞", "哭笑跳", ""].map((s) => [...s]), mon: ["hong", "dong", "wala", "bobo", "hong", "bobo", "wala", "hong", "bobo", "wala", "dong", "hong", "bobo", "wala", "hong"] },
-  en: { n: "英语岛", c: ["#ff7fa8", "#c02a78"], ch: ["cat, sun, bus", "fox, pie, jet", "duck, cake, moon"], it: ["cat dog pig", "sun hat egg", "bus car cow", "cup box bed", "", "fox ant bee", "pie hen pen", "jet fan key", "log bag top", "", "duck frog ball", "bird fish boat", "cake milk book", "tree star moon", ""].map((s) => s ? s.split(" ") : []), mon: ["wala", "dong", "wala", "hong", "bobo", "wala", "dong", "bobo", "wala", "bobo", "hong", "bobo", "dong", "wala", "hong"] },
+  en: { n: "英语岛", c: ["#ff7fa8", "#c02a78"], ch: ["最先学的单词", "更多小单词", "身边的东西"], it: ["cat dog pig", "sun hat egg", "bus car cow", "cup box bed", "", "fox ant bee", "pie hen pen", "jet fan key", "log bag top", "", "duck frog ball", "bird fish boat", "cake milk book", "tree star moon", ""].map((s) => s ? s.split(" ") : []), mon: ["wala", "dong", "wala", "hong", "bobo", "wala", "dong", "bobo", "wala", "bobo", "hong", "bobo", "dong", "wala", "hong"] },
   // 数字岛的题目写法见 math.js。同一关里三个答案不能一样
   ma: { n: "数字岛", c: ["#4fb8ff", "#2a56d8"], ch: ["加一加，减一减", "十几和几十", "动动脑"], it: ["2+2 3+2 4+2", "3+3 5+2 4+4", "5-2 6-2 7-2", "6-4 8-3 9-2", "", "11 12 15", "13 16 18", "20 30 50", "24 35 47", "", "9_10 7_10 6_10", "10+2 10+5 10+8", "2,4,6 5,10,15 10,20,30", "10-3 5+4 9-5", ""].map((s) => s ? s.split(" ") : []), mon: ["wala", "dong", "bobo", "hong", "wala", "dong", "hong", "bobo", "wala", "dong", "hong", "bobo", "wala", "dong", "hong"] }
 };
@@ -239,8 +239,6 @@ const LINES = {
   test: "你好呀，我是星甲侠！",
   testen: ["en", "Hello! Let's find the cat!"]
 };
-const LINES_E = { i_wala: "Watch out! Here comes Big Mouth! Get ready to fight!", i_dong: "It's so cold! It's the Ice Pop Monster! Get ready!", i_hong: "Watch out! It's the Volcano Monster! Get ready!", i_bobo: "Look up! The Bubble Monster is here! Get ready!", x_no: "Oops! Try again!", combo: "It is dizzy! Tap, tap, tap!", pair: "Flip a star card! What is it?", pair2: "Flip another one!", fly: "Let's fly! Move your finger!", b_ko: "Yes! Super hit!", b_super: "Your super power is ready!", b_fail: "Out of power! Let's recharge and try again!", g_wala: "A little Big Mouth jumps in!", g_dong: "A little Ice Pop Monster jumps in!", g_hong: "A little Volcano Monster jumps in!", g_bobo: "A little Bubble Monster jumps in!", g_big: "Now the big monster!", f_star: "Draw a shooting star!", f_wind: "Draw circles! Round and round!", f_pals: "Blow the whistle! Call your friends!", f_star2: "Star punch!", f_wind2: "Super tornado!", f_pals2: "Friends, charge!", e_wala: "It says sorry! It will only eat apples!", e_dong: "It says sorry! Ice pops for everyone!", e_hong: "It says sorry! It will grow flowers!", e_bobo: "It says sorry! It will blow bubbles for us!", friend: "It's okay! Let's be friends!", got: "You got a new weapon!" };
-const BAN = { "升级！": "Level up!", "长大啦！": "It grew!", "胜利！": "You win!", "一招打倒！": "Knock out!", "不是这个！": "Not this one!", "强化成功！": "Power up!", "决战！": "Final battle!", "小弟来啦！": "Here it comes!", "流星拳！": "Star Punch!", "超级龙卷风！": "Super Tornado!", "伙伴大冲锋！": "Charge!", "没能量啦！": "Out of power!" };
 const CAP = (w) => w[0].toUpperCase() + w.slice(1), SPELL = (w) => [...w.toUpperCase()].join(", ");
 for (const c in ZH) {
   LINES["c" + c] = c + "！";
@@ -253,14 +251,8 @@ for (const c in ZH) {
   LINES["b" + c] = "它最怕这个字！".concat(c, "，").concat(ZH[c][2], "！");
   LINES["e" + c] = "不是这个！再找找".concat(c, "，").concat(ZH[c][2], "！");
 }
-for (const w in EN) {
-  LINES["c_" + w] = ["en", CAP(w) + "!"];
-  LINES["d_" + w] = ["en", "".concat(CAP(w), "! Paint the word. ").concat(CAP(w), "!")];
-  LINES["h_" + w] = ["en", "Find the word. ".concat(CAP(w), "!")];
-  LINES["p_" + w] = ["en", "Let's spell. ".concat(CAP(w), "!")];
-  LINES["q_" + w] = ["en", "Power up! ".concat(CAP(w), "!")];
-  LINES["n_" + w] = ["en", "New weapon! ".concat(CAP(w), "!")];
-}
+for (const w in EN) LINES["c_" + w] = ["en", CAP(w) + "!"];
+Object.assign(LINES, { en: "英语岛！", ze_d: "用手指涂一涂，把它涂出来！", ze_h: "找一找，是哪个？", ze_p: "点一点字母，拼出这个单词！", ze_j: "接住字母，拼出这个单词！", ze_q: "强化武器！是哪个？", ze_n: "新武器！", ze_v: "它最怕这个！快找出来！", ze_vm: "暗号来啦！快找出来！", ze_v2: "不是它哦，再找找！", ze_P: "它想吃这块饼干！", ze_Y: "大声喊出来！", ze_T: "听一听，把词排成一句话！" });
 for (const t in CRY) if (CRY[t][2]) {
   if (!EN[t]) LINES["o" + t] = "".concat(t, "！").concat(CRY[t][2]);
 }
@@ -303,7 +295,7 @@ for (const t of WORLD.ma.it.flat()) if (kind(t) === "clk") {
   const h = nums(t)[0], n = h | 0;
   LINES["g" + t] = "".concat(clkZ(t), "！把红色的短针，拨到").concat(h > n ? "".concat(zhNum(n), "和").concat(zhNum(n % 12 + 1), "的中间") : zhNum(n), "！");
 }
-Object.assign(LINES, { m_less2: "钱不够，再加一点！", m_over3: "给多啦！点一下硬币，拿回来！", puz: "拼一拼！", puze: ["en", "Do the puzzle!"] });
+Object.assign(LINES, { m_less2: "钱不够，再加一点！", m_over3: "给多啦！点一下硬币，拿回来！", puz: "拼一拼！", puze: "拼一拼，拼成一幅图！" });
 for (const c in WORDS) for (const x of WORDS[c]) {
   LINES["W" + x] = x + "！";
   LINES["V" + x] = "组一个词，".concat(x, "！");
@@ -311,12 +303,8 @@ for (const c in WORDS) for (const x of WORDS[c]) {
 for (const k in SENTS) SENTS[k].forEach((q, i) => {
   LINES["S".concat(k, "_").concat(i)] = k[0] === "e" ? ["en", q[0][0].toUpperCase() + q.join(" ").slice(1) + "."] : q.join("") + "。";
   const s = LINES["S".concat(k, "_").concat(i)];
-  LINES["T".concat(k, "_").concat(i)] = k[0] === "e" ? ["en", "Listen! Put the words in order. ".concat(s[1])] : "听好了，请词上车。".concat(s);
+  if (k[0] !== "e") LINES["T".concat(k, "_").concat(i)] = "听好了，请词上车。".concat(s);
 });
-for (const w in EN) {
-  LINES["v_" + w] = ["en", ENP[w] ? "".concat(CAP(w), "! That is the magic word. Find ").concat(w, "!") : "".concat(CAP(w), "! It is scared of the ").concat(w, ". Find ").concat(w, "!")];
-  LINES["v2_" + w] = ["en", "Oops! Look again. Find ".concat(w, "!")];
-}
 const Learn = {
   mem: {},
   recent: [],

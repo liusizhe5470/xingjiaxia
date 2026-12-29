@@ -157,14 +157,12 @@ function loop(now) {
 }
 const UI = {
   banner(t, s = 1.3) {
-    const E_ = G.sub === "en" && BAN[t];
-    if (E_) t = E_;
     const b = $("ban");
     b.innerHTML = "";
-    const e = el("i", "bn" + (E_ ? " lt" : ""));
+    const e = el("i", "bn");
     e.dataset.t = t;
     e.append(el("span", "", t));
-    if (t.length > 6) e.style.fontSize = "calc(".concat(E_ ? 6.6 : 7.4, "*var(--u))");
+    if (t.length > 6) e.style.fontSize = "calc(7.4*var(--u))";
     b.append(e);
     setTimeout(() => {
       e.classList.add("out");
@@ -389,7 +387,7 @@ G.transform = async (up) => {
   if (fresh) {
     const k = Suit.k;
     $("ban").classList.add("low");
-    UI.banner(G.sub === "en" ? "Level up!" : "".concat(Rank.N[k], "！"), 2.6);
+    UI.banner("".concat(Rank.N[k], "！"), 2.6);
     FX.confetti(36);
     Snd.play("yay", 0.6);
     await say("sh_r" + k, { min: 2, show: false });
@@ -619,7 +617,7 @@ const ENTER = {
 G.swipe = () => new Promise((done) => {
   const box = $("swipe");
   box.className = "full";
-  box.querySelector("p").textContent = G.sub === "en" ? "Draw a shooting star!" : "用手指划出流星！";
+  box.querySelector("p").textContent = "用手指划出流星！";
   const cv = $("trail"), x = cv.getContext("2d"), m = box.querySelector(".m"), hand = box.querySelector(".h"), h = G.hero;
   m.innerHTML = "";
   const st = [0, 1, 2].map(() => {
@@ -756,7 +754,7 @@ G.swipe = () => new Promise((done) => {
 G.circles = () => new Promise((done) => {
   const box = $("swipe");
   box.className = "full wind";
-  box.querySelector("p").textContent = G.sub === "en" ? "Draw circles!" : "用手指画圈圈！";
+  box.querySelector("p").textContent = "用手指画圈圈！";
   const cv = $("trail"), x = cv.getContext("2d"), m = box.querySelector(".m");
   m.innerHTML = "";
   const st = [0, 1, 2].map(() => {
@@ -1534,7 +1532,7 @@ const tidy = () => Props.list.forEach((q) => {
 });
 G.pickFin = async (F) => {
   Cam.to(BAT, 0.7);
-  const e = G.sub === "en", L = [["mate", "", "", "", 4], ["fist", "hand", "连环拳", "Punch", 3], ["star", "star", "流星拳", "Star", 0], ["wind", "wind", "龙卷风", "Tornado", 1], ["pals", "whistle", "大冲锋", "Charge", 2]].filter((x) => F.includes(x[0])).map(([v, p, t, u, c]) => {
+  const L = [["mate", "", "", 4], ["fist", "hand", "连环拳", 3], ["star", "star", "流星拳", 0], ["wind", "wind", "龙卷风", 1], ["pals", "whistle", "大冲锋", 2]].filter((x) => F.includes(x[0])).map(([v, p, t, c]) => {
     const b2 = el("button", "fin f" + c);
     b2._v = v;
     if (v === "mate") {
@@ -1542,7 +1540,7 @@ G.pickFin = async (F) => {
       i.src = Pet.face(k);
       i.alt = "";
       b2.append(i, el("b", "", Pet.name(k)));
-    } else b2.append(v === "fist" ? icon("i-fist") : picEl(p), el("b", "", e ? u : t));
+    } else b2.append(v === "fist" ? icon("i-fist") : picEl(p), el("b", "", t));
     return b2;
   });
   if (L.length > 3) L.forEach((b2) => b2.classList.add("q4"));

@@ -314,7 +314,7 @@ Object.assign(Beat, {
         const [x, y, s] = g._p;
         G.tween(0.5, (k) => g.setAttribute("transform", "translate(".concat(x, " ").concat(y, ") scale(").concat(s, ") rotate(").concat(Math.sin(k * 20) * 9 * (1 - k), ")")), "lin");
       });
-      if (last) UI.banner(w === "en" ? "Strike!" : "全倒啦！", 1.3);
+      if (last) UI.banner("全倒啦！", 1.3);
       q.shoot(e, false);
       await heard(1);
       await G.wait(0.5);

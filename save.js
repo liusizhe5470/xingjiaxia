@@ -86,7 +86,7 @@ const openM = (M) => {
 };
 const SUPS = ["star", "wind", "pals"];
 const Save = {
-  set: { mode: "auto", tone: "airy", mus: 30, fx: 50, voice: 80, quiet: true, on: true, all: false, rest: 10, day: 30, soft: true },
+  set: { mode: "auto", tone: "airy", mus: 30, fx: 50, voice: 80, quiet: true, on: true, all: false, rest: 20, day: 30, soft: true },
   d: blank(),
   kid: blank(),
   p: null,
@@ -165,6 +165,10 @@ const Save = {
       if (Save.set.mode !== "off") Save.set.mode = "auto";
     }
     if (raw && !raw.v && Save.set.mode !== "off") Save.set.mode = "auto";
+    if (!Save.set.rv) {
+      Save.set.rv = 1;
+      if (Save.set.rest === 10) Save.set.rest = 20;
+    }
     try {
       Save.kid = Save.parse(raw);
     } catch (x) {
