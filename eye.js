@@ -17,6 +17,10 @@ Object.assign(LINES, {
   r_far: "走到窗户旁边，看看外面最远的地方。",
   r_see: "找一找，最远的地方有什么呀？",
   r_wink: "眨眨眼睛，再看看远处。",
+  r_up: "站起来，伸个大大的懒腰，再看看远处。",
+  r_half: "电已经充了一半啦！别看屏幕，接着看远处。",
+  r_sip: "去喝一口水吧，慢慢喝。",
+  r_far2: "再看看窗外最远的地方，马上就充满啦！",
   r_back: "回来吧，我们来玩一个闭着眼睛的游戏！",
   r_shut: "闭上眼睛，听一听，谁在叫？",
   r_open: "睁开眼睛！刚才是谁在叫？",
@@ -27,10 +31,11 @@ Object.assign(LINES, {
   over: "今天玩够啦！星甲侠要睡觉了，我们明天再来玩吧！"
 });
 for (const k in CALLS) LINES["r_" + k] = "是".concat(CALLS[k][1], "在叫！");
-Rec.groups.push(["休息时说的话", ["rest", "r_far", "r_see", "r_wink", "r_back", "r_shut", "r_open", "r_more", "r_yes", ...Object.keys(CALLS).map((k) => "r_" + k), "r_full", "last", "over"]]);
+Rec.groups.push(["休息时说的话", ["rest", "r_far", "r_see", "r_wink", "r_up", "r_half", "r_sip", "r_far2", "r_back", "r_shut", "r_open", "r_more", "r_yes", ...Object.keys(CALLS).map((k) => "r_" + k), "r_full", "last", "over"]]);
 const Eye = {
   /* 存在这台设备上。a 这一阵玩了多少秒  l 最后在玩的时刻  b 装上新版那天，之前已经玩的不算
-     d、u 家长今天多给的时间  z 今天最后一关打完了 */
+     d、u 家长今天多给的时间  z 今天最后一关打完了  r 这次休息从什么时候开始 */
+  LEN: 300,
   s: { a: 0, l: 0 },
   job: 0,
   st: "",
@@ -89,7 +94,10 @@ const Eye = {
   now: () => Eye.over() ? "over" : Eye.due() ? "due" : Eye.near() ? "near" : "",
   // 五分钟以上没玩，就算歇过了
   rested() {
-    if (Math.abs(Date.now() - Eye.s.l) > 3e5) Eye.s.a = 0;
+    if (Math.abs(Date.now() - Eye.s.l) > Eye.LEN * 1e3) {
+      Eye.s.a = 0;
+      Eye.s.r = 0;
+    }
   },
   tick(dt) {
     if (Save.trial) return;
@@ -184,7 +192,7 @@ const Eye = {
     $("eyx").hidden = k === "shut";
     $("eyw").classList.toggle("ngt", over);
     $("eyt").textContent = far ? "看看窗外最远的地方" : over ? "今天玩够啦，明天见！" : "电充满啦！";
-    $("eyp").textContent = far ? "让眼睛歇一会儿，充满电再接着玩。" : "";
+    $("eyp").textContent = far ? "歇满 5 分钟，充满电再接着玩。" : "";
     $("eybat").hidden = over;
     $("wake").hidden = far || over;
     $("eyh2").hidden = true;
@@ -216,31 +224,51 @@ const Eye = {
     });
   },
   can: () => Snd.on && Snd.v.fx > 0 && !!Snd.cx && Snd.cx.state === "running" && !!Snd.buf.zoo && Voice.engine() !== "none" && (!window.APK || Voice.pk() || XJ.ready()),
-  // 一共两分钟左右：看远处一分钟，再闭眼听三次
+  /* 一次歇满五分钟：前四分钟离开屏幕看远处，隔一会儿提醒一句，最后一分钟闭着眼睛听三次。
+     中途关掉再打开，从刚才歇到的地方接着歇；家长随时可以解锁 */
   async rest(then) {
-    const j = Eye.enter("rest", then), t0 = Date.now(), T = Eye.three(), FAR = 60, el_ = () => (Date.now() - t0) / 1e3;
+    const s = Eye.s, now = Date.now();
+    if (!s.r || s.r < s.l || now - s.r > Eye.LEN * 1e3) {
+      s.r = now;
+      Eye.keep();
+    }
+    const j = Eye.enter("rest", then), t0 = s.r, T = Eye.three(), LEN = Eye.LEN, EAR = LEN - 62, el_ = () => (Date.now() - t0) / 1e3, in_ = el_();
     Eye.show("far");
     Eye.awake();
     for (const k in CALLS) if (T.some((x) => x[1].includes(k))) new Image().src = "pic/".concat(k, ".webp");
     const bar = () => {
       if (j !== Eye.job || Eye.at !== "far") return;
-      Eye.bar(8 + 47 * clamp(el_() / FAR));
-      if (el_() > 13) $("eya").classList.add("dm");
+      Eye.bar(6 + 88 * clamp(el_() / LEN));
+      if (el_() - in_ > 13) $("eya").classList.add("dm");
       setTimeout(bar, 4e3);
     };
     bar();
+    const L = [["r_far", 4], ["r_see", 34], ["r_wink", 72], ["r_up", 110], ["r_half", 150], ["r_sip", 188], ["r_see", 218]], far = async (Q, end) => {
+      for (const [id, at] of Q) {
+        if (at < el_() - 6) continue;
+        await Eye.nap(at - el_(), j);
+        if (el_() < end - 6) await Eye.say(id, j);
+      }
+      await Eye.nap(end - el_(), j);
+    };
     await Eye.say("rest", j);
-    for (const [s, id] of [[0, "r_far"], [24, "r_see"], [42, "r_wink"]]) {
-      await Eye.nap(s - el_(), j);
-      if (el_() < FAR - 6) await Eye.say(id, j);
-    }
-    await Eye.nap(FAR - el_(), j);
-    if (Eye.can()) {
+    if (in_ > 6) await Eye.say("r_far", j);
+    const ear = Eye.can() && el_() < EAR + 20;
+    await far(L, ear ? EAR : LEN - 34);
+    if (ear) {
       await Eye.say("r_back", j);
       await Eye.nap(3, j);
       await Eye.ears(T, j);
     }
-    Eye.s.a = 0;
+    if (el_() < LEN - 1) {
+      Eye.show("far");
+      $("eya").classList.add("dm");
+      Eye.bar(94);
+      if (el_() < LEN - 7) await Eye.say("r_far2", j);
+      await Eye.nap(LEN - el_(), j);
+    }
+    s.a = 0;
+    s.r = 0;
     Eye.keep();
     const n = Eye.near();
     Eye.st = "full";
@@ -413,6 +441,7 @@ const Eye = {
   menu() {
     const over = Eye.over(), B = over ? [["再玩 10 分钟", () => Eye.more(600)], ["再玩 20 分钟", () => Eye.more(1200)], ["今天不限时间", () => Eye.more(-1)]] : [["不休息了，接着玩", () => {
       Eye.s.a = 0;
+      Eye.s.r = 0;
       Eye.keep();
       Eye.go();
     }]];
@@ -429,6 +458,7 @@ const Eye = {
     s.u = n < 0 ? -1 : Math.round(Eye.total() + n);
     s.z = 0;
     s.a = 0;
+    s.r = 0;
     Eye.keep();
     Eye.then = null;
     Eye.go();

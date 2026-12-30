@@ -12,7 +12,7 @@ const page = (id) => {
 const openTo = (w) => Save.d.set.all ? NLV : Math.min(NLV, Save.d.prog[w] + 1);
 const learned = (w) => [...new Set(WORLD[w].it.slice(0, Save.d.prog[w]).flat())];
 const daily = (w) => {
-  const A = learned(w), now = Day.now(), have = SPECS.slice(0, MONN[Math.min(NRG - 1, Math.max(0, Save.d.prog[w] - 1) / 15 | 0)]), sc = (t) => {
+  const A = learned(w), now = Day.now(), have = metOf(w, Save.d.prog[w]), sc = (t) => {
     const m = Learn.mem[t];
     return (m ? m.bad * 2 - Math.min(6, m.streak) * 0.35 + (m.d ? Math.min(2, (now - m.d) * 0.5) : 0) : 0.5) + Math.random() * 0.8;
   };
@@ -134,7 +134,7 @@ G.map = (w, ch, kv) => {
   }
   box.append(S);
   P.forEach(([x, y], j) => {
-    const i = ch * 5 + j, L = i === now ? Tmr.swap(level(w, i), 1) : level(w, i), bo = i === Gear.boss(w), lk = i >= o && !bo, b = el("button", "nd" + (lk ? " lk" : "") + (i === now && !lk ? " nw" : "") + (L.rev ? " bs" : "") + (bo ? " nw early" : ""));
+    const i = ch * 5 + j, L = i === now ? Tmr.swap(level(w, i), 1) : level(w, i), bo = i === Gear.boss(w), lk = i >= o && !bo, b = el("button", "nd" + (lk ? " lk" : "") + (i === now && !lk ? " nw" : "") + (L.rev ? " bs" : "") + (Fight.big(L) ? " kg" : "") + (bo ? " nw early" : ""));
     b.style.left = x + "%";
     b.style.top = y + "%";
     b.style.setProperty("--j", j * 0.07 + "s");
@@ -154,7 +154,7 @@ G.map = (w, ch, kv) => {
       const Q = L.it.map(shortT), one = Q.some((q) => q.length > 3 || q.includes("?"));
       for (const q of one ? [Q[1]] : Q) top.append(el("b", "nux" + (one ? " xs" : q.length > 2 ? " s" : " m"), q));
     } else L.it.forEach((t) => top.append(picEl(picOf(w, t), "np")));
-    const lab = el("span", "nl", L.rev ? "大王 " + (ch + 1) : L.tp === "mix" ? { zh: "组词", en: "拼单词", ma: "混合练习" }[w] : L.tp === "sent" ? { zh: "连句子", en: "连句子", ma: "挑战" }[w] : w === "ma" ? "第 " + (i + 1) + " 关" : L.it.join(" "));
+    const lab = el("span", "nl", L.rev ? Fight.big(L) ? "大魔王" : "小头目" : L.tp === "mix" ? { zh: "组词", en: "拼单词", ma: "混合练习" }[w] : L.tp === "sent" ? { zh: "连句子", en: "连句子", ma: "挑战" }[w] : w === "ma" ? "第 " + (i + 1) + " 关" : L.it.join(" "));
     if (e && !/[一-龥]/.test(lab.textContent)) lab.classList.add("lt");
     if (e && lab.textContent.length > 14) lab.classList.add("l2");
     b.append(lab);
@@ -225,12 +225,12 @@ const flyIn = async (b, r) => {
   Snd.play("tick", 1, 1.6);
   Snd.play("ok", 0.5, 1.4);
 };
-G.loot = async (L) => {
+G.loot = async (L, gift) => {
   const w = L.w, S = Save.d, own = S.own[w], old = L.cp < 3 && !L.daily, f = ["star", "wind", "pals"][L.ch], sup = L.rev && old && !S.sup.includes(f), miss_ = (A) => A.filter((t) => !own.includes(t));
   let av = L.rev && old ? [] : miss_(L.it);
   if (!old && !av.length) av = miss_(L.daily ? learned(w) : chIt(w, L.cp));
   av = shuffle(av).slice(0, 3);
-  if (!sup && !av.length) return null;
+  if (!sup && !av.length && !gift) return null;
   const r = G.run;
   G.phase = "loot";
   page("loot");
@@ -240,7 +240,8 @@ G.loot = async (L) => {
   box.innerHTML = "";
   ch.className = "";
   ch.src = "pic/chest.webp";
-  hd.textContent = "点一点，打开宝箱！";
+  ch.classList.toggle("kg", !!gift);
+  hd.textContent = gift ? "大魔王的宝箱！点一点，打开它！" : "点一点，打开宝箱！";
   Snd.play("up", 0.7);
   const t0 = setTimeout(() => {
     if (G.run === r) Hand.at(ch);
@@ -257,6 +258,12 @@ G.loot = async (L) => {
   await pause(0.45);
   if (G.run !== r) return new Promise(() => {
   });
+  if (gift) {
+    await Gift.show(gift, r);
+    if (G.run !== r) return new Promise(() => {
+    });
+    if (!sup && !av.length) return null;
+  }
   let got;
   if (sup) {
     Save.gainSup(f);
@@ -272,9 +279,8 @@ G.loot = async (L) => {
     await pause(0.5);
   } else {
     const C = av.map((t, i) => {
-      const b2 = weaponEl(w, t, { pic: w !== "ma" });
+      const b2 = weaponEl(w, t, { pic: w !== "ma", gear: 1 });
       b2.style.animationDelay = i * 0.1 + "s";
-      if (w === "ma" && !twoL(t) && isN(t) && kind(t) !== "buy" && kind(t) !== "tri") b2.append(numPic(t, "tiny"));
       return b2;
     });
     box.append(...C);
@@ -292,7 +298,7 @@ G.loot = async (L) => {
     C.forEach((x) => x.classList.add(x === b ? "win" : "gone"));
     Snd.play("yay", 0.9);
     Snd.play("ok", 0.8);
-    say(w === "zh" ? "w" + got : w === "en" ? "n_" + got : nm(w, got), { show: false });
+    say(w === "zh" ? "w" + got : w === "en" ? "n_" + got : "A" + got, { show: false });
     await pause(w === "en" ? 2.1 : 1.1);
     if (G.run === r) await flyIn(b, r);
     await pause(0.6);
@@ -304,9 +310,10 @@ G.loot = async (L) => {
 const CARDTX = { wala: "嘴巴最大。以前乱吃招牌上的字，现在改吃苹果了。", dong: "最怕热。以前到处吹冷风，现在天天请大家吃冰棍。", hong: "脾气最急。以前头顶冒火，现在头顶开满了花。", bobo: "会飞，也会吐泡泡。以前爱喷墨汁，现在给大家吹泡泡。" };
 G.reward = async (L, miss) => {
   const key = L.mon, s = SPEC[key], S = Save.d, w = L.w, st = miss <= 2 ? 3 : miss <= 6 ? 2 : 1, c0 = City.chap(w);
+  const k0 = Fight.kings(), h0 = Fight.cap();
   if (!L.daily) Save.pass(w, L.i, st);
   Play.flush();
-  const got = await G.loot(L), c1 = City.chap(w);
+  const gift = Gift.of(L, k0, h0), got = await G.loot(L, gift), c1 = City.chap(w);
   if (Suit.due()) await Suit.show();
   if (c1 > c0) {
     await (c1 > TCP * 2 ? Arc.back(w, Math.max(0, c0 - TCP * 2), c1 - TCP * 2, key) : c1 > TCP ? Sky9.back(w, Math.max(0, c0 - TCP), c1 - TCP, key) : Tale.back(w, c0, c1, key));
@@ -338,7 +345,7 @@ G.reward = async (L, miss) => {
   p.innerHTML = "";
   const seen = [...new Set((!L.rev ? L.it : w === "ma" ? G.log.flatMap((l) => l.q || []) : G.log.map((l) => l.t)).map(String))].filter((t) => w !== "en" || EN[t] || READS.includes(t) || / /.test(t)).slice(0, 12);
   for (const t of seen) p.append(el("span", (w === "zh" ? "z" : "") + (t === String(got) ? " new" : ""), showT(t)));
-  $("ccnt").textContent = got ? "新武器：".concat(showT(got)) : n > 1 ? "第 ".concat(n, " 次和").concat(s.short, "做朋友") : "认识了新朋友".concat(s.short);
+  $("ccnt").textContent = got ? "新武器：".concat(w === "ma" && isGear(got) ? ammoN(got) : showT(got)) : n > 1 ? "第 ".concat(n, " 次和").concat(s.short, "做朋友") : "认识了新朋友".concat(s.short);
   const last = !L.daily && L.i >= NLV - 1;
   $("again").hidden = last;
   {
@@ -465,7 +472,7 @@ const Ahead = {
   // 一关要用的。now 是马上就要玩：直接放好
   level(L, now) {
     const w = L.w, P = placeOf(L.mon, L.rg), f = SPEC[L.mon].file, X = ["toys", "xs", w === "zh" ? "xz" : "xe"].slice(0, w === "ma" ? 2 : 3), S = Snd.files(songOf(L));
-    return [...now ? [() => Xf.get(w), () => Mons.get(L.mon)] : [...X.filter((n) => !Xf.p[n]).map((n) => () => Ahead.pre(n + ".bin")), () => Mons.p[L.mon] || Ahead.pre(f)], () => Pack.take(Pack.of(w, L.it, L)), () => W.warm(P), () => Pic.need(w, L.it), () => Snd.grp("sfx"), () => Snd.grp("vox"), () => now ? Snd.need(songOf(L)) : Promise.all(S.filter((n) => !Snd.got[n]).map((n) => Ahead.pre("snd/".concat(n, ".mp3")))), () => Snd.grp("zoo"), () => Snd.grp("sup"), () => Suit.cuts(), ...storyOf(L) ? [() => Pack.take([storyOf(L)])] : [], ...L.rev && !L.daily ? [() => Pack.take([L.cp >= TCP * 2 ? "br" : L.cp >= TCP ? "u" : "t"])] : [], ...L.rev && BOOKS[w] && BOOKS[w][L.cp] ? [() => Pack.take(["bw", "b" + w + L.cp]), ...Book.places(w, L.cp).map((p) => () => W.warm(p)), () => Mons.p[BOOKS[w][L.cp].m] || Ahead.pre(SPEC[BOOKS[w][L.cp].m].file)] : []];
+    return [...now ? [() => Xf.get(w), () => Mons.get(L.mon)] : [...X.filter((n) => !Xf.p[n]).map((n) => () => Ahead.pre(n + ".bin")), () => Mons.p[L.mon] || Ahead.pre(f)], () => Pack.take(Pack.of(w, L.all || L.it, L)), () => W.warm(P), () => Pic.need(w, L.all || L.it), () => Army.ok || Ahead.pre("mini.bin"), () => Snd.grp("sfx"), () => Snd.grp("vox"), () => now ? Snd.need(songOf(L)) : Promise.all(S.filter((n) => !Snd.got[n]).map((n) => Ahead.pre("snd/".concat(n, ".mp3")))), () => Snd.grp("zoo"), () => Snd.grp("sup"), () => Suit.cuts(), ...storyOf(L) ? [() => Pack.take([storyOf(L)])] : [], ...L.rev && !L.daily ? [() => Pack.take([L.cp >= TCP * 2 ? "br" : L.cp >= TCP ? "u" : "t"])] : [], ...L.rev && BOOKS[w] && BOOKS[w][L.cp] ? [() => Pack.take(["bw", "b" + w + L.cp]), ...Book.places(w, L.cp).map((p) => () => W.warm(p)), () => Mons.p[BOOKS[w][L.cp].m] || Ahead.pre(SPEC[BOOKS[w][L.cp].m].file)] : []];
   },
   // 正在打第 i 关：取第 i+1 关的，再取每天都用得到的几样小东西
   next(L) {

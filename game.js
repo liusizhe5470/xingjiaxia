@@ -169,27 +169,23 @@ const UI = {
       setTimeout(() => e.remove(), 340);
     }, G.ff ? 0 : s * 1e3);
   },
-  energy(n) {
-    document.querySelectorAll(".slot").forEach((e, i) => e.classList.toggle("on", i < n));
-    $("en").setAttribute("aria-label", "能量 ".concat(n, " / 6"));
-  },
-  // one star flies from the monster into the energy bar
-  async star(i) {
-    const s = document.querySelectorAll(".slot")[i];
-    if (!s) return;
+  // 玩好一个小游戏：一道星光从英雄手里飞出去，打掉怪兽一格血
+  async star() {
     const w = el("div", "fstar");
     w.append(starSvg());
-    const p = E.project(G.mon.sp.belly(G.mon)), f = Fl.add(w, { x: p[0] / E.w, y: p[1] / E.h, s: 0.3, bx: 0, by: 0 });
+    const p = E.project(G.hero.at("wrR", 0, -0.2, 0.2)), f = Fl.add(w, { x: p[0] / E.w, y: p[1] / E.h, s: 0.3, bx: 0, by: 0 }), e = $("fbar").children[Math.max(0, Fight.mh - 1)];
     Snd.play("magic", 0.4, 1.4);
-    await G.tween(0.3, (k) => {
-      f.s = 0.3 + 1 * k;
+    await G.tween(0.25, (k) => {
+      f.s = 0.3 + 0.9 * k;
       f.r = (1 - k) * 4;
     }, "back");
-    await Fl.to(f, () => ctr(s), 0.42, 0.5, 0.04);
+    await Fl.to(f, () => ctr(e), 0.4, 0.5, 0.04);
     f.dead = 1;
-    UI.energy(i + 1);
-    Snd.play("ok", 0.8, 1 + i * 0.06);
+    Snd.play("ok", 0.8, 1.1);
     Snd.play("cheer2", 0.28, rand(0.95, 1.08));
+    G.mon.bump(3);
+    G.mon.say("hurt", 0.6);
+    await Fight.hit(1);
   },
   white(a = 1, t = 0.5) {
     if (E.soft) {
@@ -204,7 +200,8 @@ const UI = {
     w.style.opacity = 0;
   },
   hud(on) {
-    $("hud").classList.toggle("off", !on);
+    $("fh").classList.toggle("off", !on);
+    document.body.classList.toggle("dl", !!on);
   },
   bars(on) {
     document.body.classList.toggle("bars", on);
@@ -1093,6 +1090,7 @@ const FIN = {
   }
 };
 G.knock = async (up, e = "s") => {
+  Fight.hit(99, { quiet: 1 });
   const h = G.hero, m = G.mon, p = m.sp.belly(m), vx = VX.ok;
   if (vx) {
     VX.add("glint", { p, s: 2.6, s2: 4, life: 0.12, pal: e, z: 2 });
@@ -1377,7 +1375,6 @@ const poolOf = (L) => {
   const O = apart(w, own.filter((t) => N.includes(t)), L.it);
   return { own: O, old: apart(w, old.filter((t) => N.includes(t)), [...L.it, ...O]) };
 };
-const foesOf = (L) => L.gang || (L.gang = L.ch ? shuffle(SPECS.filter((k, i) => k !== L.mon && i < MONN[(L.cp || 0) / 3 | 0])).sort((a, b) => window.APK ? 0 : !!Mons.ok[b] - !!Mons.ok[a]).slice(0, L.ch) : []);
 G.play = async (L) => {
   Tmr.swap(L);
   Tmr.w = L.w;
@@ -1394,7 +1391,7 @@ G.play = async (L) => {
   const r0 = G.run;
   L.pool = poolOf(L);
   Mic.probe();
-  const pics = [...L.it, ...L.pool.own, ...L.pool.old], gang = foesOf(L).concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, L.it, L).concat(storyOf(L) && Pack.ks.has(storyOf(L)) ? [storyOf(L)] : []) : [];
+  const IT = L.all || L.it, pics = [...IT, ...L.pool.own, ...L.pool.old], gang = [].concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, IT, L).concat(storyOf(L) && Pack.ks.has(storyOf(L)) ? [storyOf(L)] : []) : [];
   Pack.take(Pack.of(L.w, [...L.pool.own, ...L.pool.old]));
   if (!Pack.all(vk) || !Mons.ok[key] || !Xf.ready(L.w) || !Pic.ready(L.w, pics) || !gang.every((k) => Mons.ok[k]) || !W.has(placeOf(key, L.rg))) {
     $("busy").hidden = false;
@@ -1419,7 +1416,7 @@ G.play = async (L) => {
   G.phase = "battle";
   const h = G.hero, m = G.mon;
   G.log = [];
-  UI.energy(0);
+  Army.load();
   W.resetSigns();
   W.waves.forEach((w, i) => {
     w[2] = i === 6 ? 60 : -5;
@@ -1458,10 +1455,13 @@ G.play = async (L) => {
     G.pow = 0.06;
   }
   Ahead.next(L);
-  const plan = window.__plan ? window.__plan(L) : G.plan(L);
+  const plan = window.__plan ? window.__plan(L) : Fight.trim(L, G.plan(L));
+  Fight.open(L, plan.length);
   for (let i = 0; i < plan.length; i++) {
     settle();
+    Fight.st = "play";
     const r = await Beat[plan[i].k](plan[i]);
+    Fight.st = "";
     h.stop();
     m.vis = true;
     settle();
@@ -1469,7 +1469,7 @@ G.play = async (L) => {
       const j = Math.min(i, 5);
       if (r.sub === "ma") G.log.push({ t: r.t, q: asked(plan[i], r) });
       else if (!G.log.some((l) => l.t === r.t)) G.log.push({ t: r.t });
-      await UI.star(j);
+      await UI.star();
       W.setSign(j, r.t, SIGNC[r.sub], r.latin);
       const s = W.signs[j];
       FX.flash([s.p[0], s.p[1], s.p[2] + 0.2], 2.6, [1, 0.8, 0.5]);
@@ -1477,17 +1477,16 @@ G.play = async (L) => {
       W.waves[j] = [s.p[0], s.p[2], 0, 0, 4.6, 5];
       if (key === "wala") G.pow = 0.08 + 0.1 * i;
     }
-    h.ft.smile = 1;
-    if (i < plan.length - 1) {
-      i % 2 ? h.play(HA.cheer) : m.play(MA.taunt);
-      await G.wait(0.5);
-    }
-    h.ft.smile = 0;
+    tidy();
+    await G.wait(0.2);
+    await Fight.reply(i);
     tidy();
   }
-  await G.wait(0.3);
+  await G.wait(0.2);
   const miss = window.__noboss ? 0 : await Beat.boss({ L });
   await G.finale(L);
+  UI.hud(false);
+  await Fight.fallen();
   await G.befriend();
   Save.win(m.sp.id);
   L.sure = Gear.won(L.w, L.i, miss + G.weak.size);
@@ -1506,11 +1505,14 @@ G.finale = async (L) => {
   if (L.rev) {
     f = L.cp > 2 ? pick(S.length ? S : ["star", "wind", "pals"]) : ["star", "wind", "pals"][L.ch];
     await say("b_super", { min: 1 });
-  } else if (S.length || Pet.mate()) {
-    const F = Pet.mate() ? ["mate", ...S] : [...S];
-    if (F.length < 4) F.push("fist");
-    f = await G.pickFin(F);
+  } else {
+    const P = Pet.mate(), M = shuffle(Object.keys(Moves.get())).slice(0, P ? 1 : 2).map((k) => "mv:" + k), F = [...P ? ["mate"] : [], ...M, ...shuffle(S)].slice(0, 4);
+    if (F.length) {
+      if (F.length < 4) F.push("fist");
+      f = await G.pickFin(F);
+    }
   }
+  if (f.startsWith("mv:")) return FIN.mv(f.slice(3));
   if (f !== "fist") return FIN[f]();
   await Beat.combo();
   h.ft.angry = 0.6;
@@ -1532,7 +1534,7 @@ const tidy = () => Props.list.forEach((q) => {
 });
 G.pickFin = async (F) => {
   Cam.to(BAT, 0.7);
-  const L = [["mate", "", "", 4], ["fist", "hand", "连环拳", 3], ["star", "star", "流星拳", 0], ["wind", "wind", "龙卷风", 1], ["pals", "whistle", "大冲锋", 2]].filter((x) => F.includes(x[0])).map(([v, p, t, c]) => {
+  const L = [["mate", "", "", 4], ...F.filter((x) => x.startsWith("mv:")).map((x) => [x, "", MOVE[x.slice(3)][0], 5]), ["fist", "hand", "连环拳", 3], ["star", "star", "流星拳", 0], ["wind", "wind", "龙卷风", 1], ["pals", "whistle", "大冲锋", 2]].filter((x) => F.includes(x[0])).map(([v, p, t, c]) => {
     const b2 = el("button", "fin f" + c);
     b2._v = v;
     if (v === "mate") {
@@ -1540,6 +1542,11 @@ G.pickFin = async (F) => {
       i.src = Pet.face(k);
       i.alt = "";
       b2.append(i, el("b", "", Pet.name(k)));
+    } else if (v.startsWith("mv:")) {
+      const i = el("img");
+      i.src = Pet.face(v.slice(3));
+      i.alt = "";
+      b2.append(i, el("b", "", t));
     } else b2.append(v === "fist" ? icon("i-fist") : picEl(p), el("b", "", t));
     return b2;
   });
@@ -1609,6 +1616,13 @@ G.clean = (kv) => {
   G.clones = null;
   G.mate = null;
   G.cast = [];
+  G.guard = null;
+  Fight.st = "";
+  if (Fight.fo) {
+    Fight.fo();
+    Fight.fo = null;
+  }
+  Shield.gone();
   W.bare = false;
   G.sh = null;
   G.pals = [];
@@ -1636,7 +1650,6 @@ G.clean = (kv) => {
   Hand.off();
   UI.bars(false);
   UI.hud(false);
-  UI.duel(0);
   UI.skip(false);
   $("ban").innerHTML = "";
   $("ban").classList.remove("low");
@@ -1780,12 +1793,6 @@ const toast = (t, s = 5) => {
   }, s * 1e3);
 };
 const wireUI = () => {
-  const s = $("en");
-  for (let i = 0; i < 6; i++) {
-    const w = el("span", "slot");
-    w.append(starSvg());
-    s.append(w);
-  }
   const b = $("badge"), ring = b.querySelector(".fg");
   let hp = 0, held = false, raf = 0, lt = 0, said = false;
   const step = (now) => {

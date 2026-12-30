@@ -138,6 +138,11 @@ const thump = (a, x, z = 0.3) => {
 };
 const hurt = (o = {}) => {
   var _a, _b;
+  if (G.guard) {
+    const f2 = G.guard;
+    G.guard = null;
+    f2();
+  }
   const m = G.mon, p = o.p || m.sp.belly(m);
   Cam.shake(o.big ? 1.2 : 0.7);
   FX.flash(p, o.big ? 3.6 : 2.2, o.c || [1, 0.85, 0.5]);

@@ -131,7 +131,7 @@ const Pack = {
   },
   // 几样东西要用到的那几包；数字岛还要带上数字
   id: (w, t) => w === "zh" ? "c" + t : w === "en" ? "c_" + t : "q" + t,
-  of: (w, L, lv) => [...new Set([...lv ? ["a"] : [], ...L.map((t) => Pack.ix[Pack.id(w, t)]), ...lv && lv.cp !== void 0 && Pack.ks.has(w + lv.cp + "s") && (lv.rev || lv.daily || lv.tp === "sent" || lv.tp === "mix") ? [w + lv.cp + "s"] : [], ...w === "en" ? ["ph"] : [], ...w === "ma" ? ["n0", ...L.map((t) => Pack.ix["n" + val(t)])] : []].filter(Boolean))],
+  of: (w, L, lv) => [...new Set([...lv ? ["a", "w", ...lv.rev ? ["wk"] : []].filter((k) => Pack.ks.has(k)) : [], ...L.map((t) => Pack.ix[Pack.id(w, t)]), ...lv && lv.cp !== void 0 && Pack.ks.has(w + lv.cp + "s") && (lv.rev || lv.daily || lv.tp === "sent" || lv.tp === "mix") ? [w + lv.cp + "s"] : [], ...w === "en" ? ["ph"] : [], ...w === "ma" ? ["n0", ...L.map((t) => Pack.ix["n" + val(t)])] : []].filter(Boolean))],
   ks: /* @__PURE__ */ new Set(),
   take: (K) => !Pack.ok ? Promise.resolve(true) : Promise.race([Promise.all(K.map(Pack.file)), new Promise((r) => setTimeout(r, 7e3))]),
   all: (K) => !Pack.ok || K.every((k) => Pack.done.has(k)),
@@ -184,7 +184,7 @@ const ALT = {
 for (const k in ALT) ALT[k].forEach((t, i) => {
   LINES[k + "#" + (i + 1)] = t;
 });
-const ASKZ = { h: "找一找，是哪个字？", j: "接住它！", u: "用哪个字打它？", q: "强化武器！", b: "它最怕这个字！", e: "不是这个！再找找！", P: "它想吃这块饼干！" };
+const ASKZ = { h: "找一找，是哪个字？", j: "接住它！", u: "用哪个字打它？", q: "强化武器！", e: "不是这个！再找找！", P: "它想吃这块饼干！", R: "找一找，哪个字能打败它？" };
 const Voice = {
   mode: "auto",
   tone: "airy",
@@ -320,9 +320,11 @@ const Voice = {
   },
   /* 英语岛的口令是拼起来的：中文说怎么玩，再念要学的那个单词。1 是考他的词，只念不写。爸爸妈妈录过整句的，还用录音 */
   mix(id) {
-    let m = /^(d|h|p|j|q|n|v|v2|P|Y)_(.+)$/.exec(id);
+    let m = /^(d|h|p|j|q|n|v|v2|P|Y|R)_(.+)$/.exec(id);
     if (m && m[2] in EN) {
-      const w = "c_" + m[2], k = m[1] === "v" && ENP[m[2]] ? "vm" : m[1];
+      const w = "c_" + m[2];
+      if (m[1] === "R") return [[id], [w, 1]];
+      const k = m[1] === "v" && ENP[m[2]] ? "vm" : m[1];
       return k === "d" ? [[w], ["ze_d"], [w]] : [["ze_" + k], [w, "nY".includes(k) ? 0 : 1]];
     }
     m = /^T(en\d+_\d+)$/.exec(id);
@@ -688,7 +690,7 @@ const Voice = {
 };
 const pause = (s) => G.frozen && !window.__shot ? new Promise((r) => setTimeout(r, s * 1e3)) : G.wait(s);
 const Rec = {
-  groups: [["汉字口令", Object.keys(ZH).map((c) => "c" + c)], ["汉字教学（涂一涂）", Object.keys(ZH).map((c) => "d" + c)], ["英语单词", Object.keys(EN).map((w) => "c_" + w)], ["数数", Array.from({ length: 20 }, (_, i) => "n" + (i + 1))], ["数字岛的题目", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i).map((t) => "y" + t)], ["数字岛的答案", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i && kind(t) !== "num").map((t) => "x" + t)], ["组词", Object.values(WORDS).flat().map((x) => "W" + x)], ["句子", Object.keys(SENTS).flatMap((k) => SENTS[k].map((q, i) => "S".concat(k, "_").concat(i)))], ["动物叫声", Object.keys(CRY).filter((t) => t !== "bus" && t !== "van").map((t) => "a_" + t)], ["汉字决战", Object.keys(ZH).map((c) => "b" + c)], ["英语岛的提示", Object.keys(LINES).filter((k) => k.startsWith("ze_"))], ["提示和夸奖", ["b_ko", "b_hardn", "g_big", "b_fail", "x_no", "combo", "m_load", "m_big", "m_ord", "pair", "fly", "got", "friend"]]],
+  groups: [["汉字口令", Object.keys(ZH).map((c) => "c" + c)], ["汉字教学（涂一涂）", Object.keys(ZH).map((c) => "d" + c)], ["英语单词", Object.keys(EN).map((w) => "c_" + w)], ["数数", Array.from({ length: 20 }, (_, i) => "n" + (i + 1))], ["数字岛的题目", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i).map((t) => "y" + t)], ["数字岛的答案", WORLD.ma.it.flat().filter((t, i, A) => A.indexOf(t) === i && kind(t) !== "num").map((t) => "x" + t)], ["组词", Object.values(WORDS).flat().map((x) => "W" + x)], ["句子", Object.keys(SENTS).flatMap((k) => SENTS[k].map((q, i) => "S".concat(k, "_").concat(i)))], ["动物叫声", Object.keys(CRY).filter((t) => t !== "bus" && t !== "van").map((t) => "a_" + t)], ["汉字决战", Object.keys(ZH).map((c) => "R" + c)], ["英语岛的提示", Object.keys(LINES).filter((k) => k.startsWith("ze_"))], ["提示和夸奖", ["b_ko", "b_hardn", "g_big", "b_fail", "x_no", "combo", "m_load", "m_big", "m_ord", "pair", "fly", "got", "friend"]]],
   st: null,
   async mic() {
     if (Rec.st && Rec.st.active) return Rec.st;

@@ -37,6 +37,7 @@ for (let i = 1; i <= 90; i++) {
   LINES["sh_a" + i] = "再玩一次第".concat(zhNum(i), "关，就能拿到它！");
 }
 for (const c in ZH) LINES["r" + c] = "".concat(c, "！").concat(ZH[c][2], "！");
+const KINGS = new Set(SUBS.flatMap((w) => Array.from({ length: NRG }, (_, r) => kingOf(w, r)))), MV_N = KINGS.size;
 const SUPL = [["star", "star", "流星拳", "#ff8a2a"], ["wind", "wind", "龙卷风", "#1c86d8"], ["pals", "whistle", "大冲锋", "#1c9a5c"]];
 const Shelf = {
   tab: "zh",
@@ -57,7 +58,7 @@ const Shelf = {
     const S = Save.d, days = Shelf.days(), L = [];
     REGION.forEach((g, r) => SUBS.forEach((w) => {
       const n = r * 15 + 15;
-      L.push({ id: "p".concat(r).concat(w), pic: "trophy", c: WORLD[w].c, t: g[0], s: WORLD[w].n, ok: S.prog[w] >= n, now: Math.min(n, S.prog[w]), all: n, how: "".concat(WORLD[w].n, "过完第 ").concat(n, " 关") });
+      L.push({ id: "p".concat(r).concat(w), pic: "trophy", c: WORLD[w].c, t: g[0], s: WORLD[w].n, ok: S.prog[w] >= n, now: Math.min(n, S.prog[w]), all: n, how: "打赢".concat(WORLD[w].n, "第 ").concat(n, " 关的大魔王") });
     }));
     for (const d of [3, 7, 15, 30, 60, 90]) L.push({ id: "d" + d, pic: "wreath", n: d, c: ["#ffcf5a", "#d9820c"], t: "战斗 ".concat(d, " 天"), s: "", ok: days >= d, now: Math.min(days, d), all: d, how: "一共来玩 ".concat(d, " 天") });
     const f = S.cnt.slice(0, SPECS.length).filter(Boolean).length;
@@ -134,9 +135,9 @@ const Shelf = {
     b._k = t;
     shades(b, "--c", w === "ma" ? "#4a86ff" : tagCol(w, t));
     if (w !== "ma") b.append(picEl(picOf(w, t)));
-    else if (has && (isN(t) ? !twoL(t) && kind(t) !== "tri" : true)) {
+    else if (has) {
       const p = el("span", "sf-p");
-      p.append(isN(t) ? meanEl("ma", t) : aEl(t));
+      p.append(isGear(t) ? gearEl(t) : aEl(t));
       b.append(p);
     }
     const e = el("b", "", has ? showT(t) : "？");
@@ -229,7 +230,7 @@ const Shelf = {
       if (n) b.append(el("i", "sf-x", "×" + n));
       b.onclick = () => {
         Snd.init();
-        n ? Shelf.open("mon", k) : Shelf.plain(el("img"), "还没见过它", s.id < 4 ? "多过几关，就会碰到它。" : ["它在青草农场，过完前 15 关就能见到。", "它在海底世界，过完前 30 关就能见到。", "它在恐龙丛林，过完前 45 关就能见到。", "它在糖果王国，过完前 60 关就能见到。", "它在星星太空，过完前 75 关就能见到。", "它在冰雪极地，过完前 90 关就能见到。", "它在玩具城，过完前 105 关就能见到。", "它在彩虹云端，过完前 120 关就能见到。"][s.id < 8 ? (s.id - 4) / 2 | 0 : s.id - 6], 1, im.src);
+        n ? Shelf.open("mon", k) : Shelf.plain(el("img"), "还没见过它", "它在".concat(WORLD[firstOf(k)[0]].n, "。玩到第 ").concat(firstOf(k)[1] + 1, " 关，就能见到它。"), 1, im.src);
       };
       return b;
     });
@@ -252,6 +253,21 @@ const Shelf = {
       };
       return b;
     });
+    const mvs = Moves.get(), mv = SPECS.map((k) => {
+      const n = mvs[k] || 0, b = el("button", "bw sf-m sf-v" + (n ? "" : " no")), im = el("img");
+      im.src = Pet.face(k);
+      im.alt = "";
+      shades(b, "--c", "#7a4af0");
+      b.append(im, el("b", "", n ? MOVE[k][0] : "？"));
+      if (n > 1) b.append(el("i", "sf-x", "×" + n));
+      b.onclick = () => {
+        Snd.init();
+        if (n) return Shelf.open("mv", k);
+        const at = Moves.at(k);
+        Shelf.plain(el("img"), "还没学会的绝招", at ? "打赢".concat(WORLD[at[0]].n, "第 ").concat(at[1] + 1, " 关的大魔王，就能学会。") : "", 1, im.src);
+      };
+      return b;
+    });
     const now = Rank.of(owned()).tier, su = Rank.N.map((t, k) => {
       const has = k <= now, b = el("button", "bw sf-m sf-s" + (has ? "" : " no"));
       shades(b, "--c", "#ff9a3c");
@@ -262,7 +278,7 @@ const Shelf = {
       };
       return b;
     });
-    box.replaceChildren(...sec("战甲", "".concat(now + 1, "/").concat(Rank.N.length), ...su), ...sec("超级绝招", "".concat(S.sup.length, "/3"), ...sup), ...sec("怪兽朋友", "".concat(S.cnt.slice(0, SPECS.length).filter(Boolean).length, "/").concat(SPECS.length), ...pal), ...["zh", "en"].flatMap((w) => sec(w === "zh" ? "汉字小书" : "英语小书", "读完 ".concat(BOOKS[w].filter((_, c) => Book.n(w, c)).length, "/").concat(BOOKS[w].length), ...Book.shelf(w, box))), ...sec("奖章", "".concat(M.filter((m) => m.ok).length, "/").concat(M.length), ...med));
+    box.replaceChildren(...sec("战甲", "".concat(now + 1, "/").concat(Rank.N.length), ...su), ...sec("超级绝招", "".concat(S.sup.length, "/3"), ...sup), ...sec("打赢大魔王学会的绝招", "".concat(Object.keys(mvs).length, "/").concat(MV_N), ...mv.filter((_, i) => KINGS.has(SPECS[i]))), ...sec("怪兽朋友", "".concat(S.cnt.slice(0, SPECS.length).filter(Boolean).length, "/").concat(SPECS.length), ...pal), ...["zh", "en"].flatMap((w) => sec(w === "zh" ? "汉字小书" : "英语小书", "读完 ".concat(BOOKS[w].filter((_, c) => Book.n(w, c)).length, "/").concat(BOOKS[w].length), ...Book.shelf(w, box))), ...sec("奖章", "".concat(M.filter((m) => m.ok).length, "/").concat(M.length), ...med));
   },
   shut() {
     const d = $("sfd");
@@ -307,7 +323,17 @@ const Shelf = {
     var _a;
     const run = G.run, a = el("div", "sf-a"), b = el("div", "sf-b"), r = el("div", "sf-r");
     let line, c = "#8a5cf0";
-    if (w === "sup") {
+    if (w === "mv") {
+      const im = el("img");
+      im.src = Pet.face(t);
+      im.alt = "";
+      a.append(im);
+      a.classList.add("sf-big");
+      const lv = Moves.get()[t] || 1;
+      b.append(el("h2", "", MOVE[t][0]), el("p", "", "打赢".concat(SPEC[t].name.split("·")[0], "大魔王学会的。").concat(lv > 1 ? "已经升级，能连着打两次！" : "最后一击可以用它。")));
+      line = "fm_" + t;
+      c = "#7a4af0";
+    } else if (w === "sup") {
       const s = SUPL.find((x) => x[0] === t);
       c = s[3];
       a.append(picEl(s[1]));
@@ -333,7 +359,8 @@ const Shelf = {
       else {
         const p = el("span", "sf-p");
         p.append(donePic(t));
-        a.append(p);
+        a.append(gearEl(t), p);
+        a.classList.add("gr");
       }
       const z = el("div", "sf-z " + w), s = w === "ma" ? kind(t) === "num" || !isN(t) ? showT(t) : showT(t).includes("?") ? showT(t).replace("?", valT(t)) : kind(t) === "buy" ? showT(t).replace("元", "=".concat(valT(t), "元")) : "".concat(showT(t), "=").concat(valT(t)) : t;
       z.textContent = s;
@@ -364,7 +391,7 @@ const Shelf = {
         return;
       }
       await Voice.say(line, { show: false });
-      if (CRY[t] && w !== "sup" && G.run === run && !$("sfd").hidden && !Voice.on) Snd.play(CRY[t][0], 1);
+      if (CRY[t] && w !== "sup" && w !== "mv" && G.run === run && !$("sfd").hidden && !Voice.on) Snd.play(CRY[t][0], 1);
     };
     r.append(Shelf.btn("b", "i-say", w === "mon" ? "听它叫" : "听一听", read));
     if (w !== "mon") r.append(Shelf.btn("", "i-fist", "试招", () => Shelf.go(w, t)));
@@ -407,11 +434,11 @@ const Shelf = {
     G.clean();
     G.phase = "try";
     page("none");
-    const r = G.run, end = () => G.run !== r, q = $("sfq"), sub = w === "sup" ? "zh" : w;
+    const r = G.run, end = () => G.run !== r, q = $("sfq"), S_ = w === "sup" || w === "mv", sub = S_ ? "zh" : w;
     G.sub = sub;
     Shelf.last = [w, t];
     q.hidden = true;
-    const need = [Xf.get(sub), w === "sup" ? true : Pic.need(w, [t])], F = SPECS.filter((k2) => Mons.ok[k2]), P = F.filter((k2) => Save.d.cnt[SPEC[k2].id]), k = pick(P.length ? P : F.length ? F : [SPECS.find((k2) => Save.d.cnt[SPEC[k2].id]) || "wala"]), rg = w === "sup" ? 0 : LVOF[t] / 15 | 0;
+    const need = [Xf.get(sub), S_ ? true : Pic.need(w, [t])], F = SPECS.filter((k2) => Mons.ok[k2]), P = F.filter((k2) => Save.d.cnt[SPEC[k2].id] && !(w === "mv" && k2 === t)), k = pick(P.length ? P : F.length ? F : [SPECS.find((k2) => Save.d.cnt[SPEC[k2].id]) || "wala"]), rg = S_ ? 0 : LVOF[t] / 15 | 0;
     need.push(W.need(placeOf(k, rg)), Mons.get(k), Snd.grp("sup"));
     $("busy").textContent = "准备中…";
     $("busy").hidden = false;
@@ -442,8 +469,8 @@ const Shelf = {
     Cam.to(WIDE, 0);
     await G.wait(0.5);
     if (end()) return;
-    if (w === "sup") {
-      await FIN[t]();
+    if (S_) {
+      await (w === "mv" ? FIN.mv(t) : FIN[t]());
       if (end()) return;
       UI.bars(false);
     } else {
@@ -477,7 +504,7 @@ G.bag = (tab, from) => {
   if (!back) Shelf.n0 = -1;
   const t = back ? Shelf.last : null;
   Snd.music("title");
-  const k = tab === "sup" || tab === "mon" ? "hon" : tab || SUBS.slice().sort((a, b) => Save.d.own[b].length - Save.d.own[a].length)[0];
+  const k = tab === "sup" || tab === "mon" || tab === "mv" ? "hon" : tab || SUBS.slice().sort((a, b) => Save.d.own[b].length - Save.d.own[a].length)[0];
   const m0 = SPECS.find((s) => Mons.ok[s]);
   G.use(m0);
   W.theme("dusk");

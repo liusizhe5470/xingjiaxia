@@ -194,10 +194,7 @@ const seqOf = (t) => {
 };
 LINES.m_win = "更大！";
 for (const t of new Set(WORLD.ma.it.flat())) {
-  const k = kind(t), r = readT(t);
-  if (k === "clk") LINES["K" + t] = "它最怕".concat(r, "！找出").concat(r, "的钟！");
-  else if (k === "shp") LINES["K" + t] = "它最怕".concat(r, "！找出").concat(r, "！");
-  else if (k !== "num") LINES["K" + val(t)] = "它头上是".concat(zhNum(val(t)), "，选算出来是").concat(zhNum(val(t)), "的武器！");
+  const k = kind(t);
   if (k === "num" || k === "pat") LINES["F" + t] = seqT(seqOf(t).map(String), "接住");
 }
 const boardArt = (key, txt) => {

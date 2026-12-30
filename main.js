@@ -120,7 +120,7 @@ const boot = async (state) => {
     loop(t);
   });
   window.ok = 1;
-  const c = Save.d.cnt, far = Math.max(...SUBS.map((w) => Save.d.prog[w])), ALL = SPECS.filter((k, i) => i < MONN[Math.min(NRG - 1, far / 15 | 0)]), first = ALL.filter((k, i) => i < 4 || c[SPEC[k].id]).sort((a, b) => c[SPEC[a].id] - c[SPEC[b].id])[0], lw = SUBS.slice().sort((a, b) => Save.d.prog[b] - Save.d.prog[a]);
+  const c = Save.d.cnt, SEEN = new Set(SUBS.flatMap((w) => metOf(w, Save.d.prog[w] + 1))), ALL = SPECS.filter((k) => SEEN.has(k)), first = ALL.filter((k, i) => i < 4 || c[SPEC[k].id]).sort((a, b) => c[SPEC[a].id] - c[SPEC[b].id])[0], lw = SUBS.slice().sort((a, b) => Save.d.prog[b] - Save.d.prog[a]);
   if (!window.APK) {
     Ahead.run([() => Snd.grp("sfx"), () => W.warm("dusk"), () => Snd.grp("vox"), ...Title.on ? [] : [() => Mons.get(first)]]);
     return;

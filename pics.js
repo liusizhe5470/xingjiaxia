@@ -53,7 +53,11 @@ const Pic = {
     } catch (x) {
       return null;
     }
-    if (!Pic.T.has(n)) Pic.T.set(n, E.tex(im, { mip: true, pre: true }));
+    if (!Pic.T.has(n)) {
+      const t = E.tex(im, { mip: true, pre: true });
+      t.asp = im.width / im.height;
+      Pic.T.set(n, t);
+    }
     return Pic.T.get(n);
   },
   art(k, f) {

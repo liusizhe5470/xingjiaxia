@@ -31,7 +31,7 @@ const Day = {
   },
   short: (d) => Day.md(d).join("/")
 };
-const ITEMS = {}, ISLE = {}, NMON = 16;
+const ITEMS = {}, ISLE = {}, NMON = 17;
 for (const w of SUBS) {
   ITEMS[w] = [...new Set(WORLD[w].it.filter((x, i) => i % 5 !== 4).flat())];
   for (const t of ITEMS[w]) ISLE[t] = w;
@@ -86,7 +86,7 @@ const openM = (M) => {
 };
 const SUPS = ["star", "wind", "pals"];
 const Save = {
-  set: { mode: "auto", tone: "airy", mus: 30, fx: 50, voice: 80, quiet: true, on: true, all: false, rest: 20, day: 30, soft: true },
+  set: { mode: "auto", tone: "airy", mus: 30, fx: 50, voice: 80, quiet: true, on: true, all: false, rest: 15, day: 30, soft: true },
   d: blank(),
   kid: blank(),
   p: null,
@@ -165,9 +165,9 @@ const Save = {
       if (Save.set.mode !== "off") Save.set.mode = "auto";
     }
     if (raw && !raw.v && Save.set.mode !== "off") Save.set.mode = "auto";
-    if (!Save.set.rv) {
-      Save.set.rv = 1;
-      if (Save.set.rest === 10) Save.set.rest = 20;
+    if ((Save.set.rv || 0) < 2) {
+      Save.set.rv = 2;
+      if (Save.set.rest === 10 || Save.set.rest === 20) Save.set.rest = 15;
     }
     try {
       Save.kid = Save.parse(raw);

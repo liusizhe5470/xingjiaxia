@@ -107,10 +107,10 @@ const Sup = {
     return c;
   },
   // 念的是什么，写的就是什么
-  txt: (w, t) => w === "ma" ? isN(t) ? String(val(t)) : kind(t) === "clk" ? clkT(t) : null : t,
+  txt: (w, t) => w === "ma" ? isN(t) ? "×" + val(t) : kind(t) === "clk" ? clkT(t) : null : t,
   tex: (w, t, e) => Pic.art("S".concat(e, ":").concat(t), () => Sup.art(Sup.txt(w, t) || "", e, 340)),
   async item(w, t, e, p) {
-    const n = Sup.txt(w, t), pic = w !== "ma" && picOf(w, t) !== "say" ? await Pic.tex(picOf(w, t)) : null;
+    const n = Sup.txt(w, t), pic = w === "ma" ? isGear(t) ? await Pic.tex(ammoOf(t)[2]) : null : picOf(w, t) !== "say" ? await Pic.tex(picOf(w, t)) : null;
     const tex = pic || (n ? Sup.tex(w, t, e) : await maTex(t));
     const q = Stk.add(tex, { p, s: 0.01, nosh: 1 });
     if (!pic && n) q.w = tex.asp;
@@ -118,7 +118,7 @@ const Sup = {
     return q;
   },
   // tx：上面是字，转的时候不能转到背面（会变成反字）
-  say: (w, t) => say(w === "zh" ? "c" + t : w === "en" ? "c_" + t : isN(t) ? "n" + val(t) : "x" + t),
+  say: (w, t) => say(w === "zh" ? "c" + t : w === "en" ? "c_" + t : kind(t) === "num" ? "n" + t : "x" + t),
   env0: null,
   // 人物身上的光也跟着变色
   light(e, on) {
@@ -169,8 +169,9 @@ const Sup = {
       if (c.width > c.height * 1.25) word.classList.add("wd");
       word.append(c);
     } else word.append(aEl(t));
-    const pn = w === "ma" ? null : picOf(w, t);
+    const pn = w === "ma" ? isGear(t) ? ammoOf(t)[2] : null : picOf(w, t);
     if (pn && pn !== "say") word.append(picEl(pn, "cp"));
+    if (pn && w === "ma") word.classList.add("gr");
     up.style.background = lo.style.background = "linear-gradient(90deg,#fff,".concat(rgb(S[2]), ",#fff)");
     b.append(word, hero, up, lo);
     document.body.append(b);
@@ -211,7 +212,7 @@ const Sup = {
   },
   // 打中时砸下来的大字
   stamp(e, big) {
-    const en = G.sub === "en", b = el("div", "stamp" + (big ? "" : " s")), c = Sup.art("克制！", e, 400), u = el("span", "", "一招打倒");
+    const en = G.sub === "en", b = el("div", "stamp" + (big ? "" : " s")), c = Sup.art("大招！", e, 400), u = el("span", "", "强化成功");
     b.append(c, u);
     const S = VXS[e];
     u.style.background = "rgb(".concat(S[0].map((v) => v * 255 | 0).join(","), ")");
@@ -588,7 +589,7 @@ const Sup = {
       m.stop();
       m.mt = 0;
     },
-    // 星星：算出来几，就有几颗星星连成一圈，一起射出去
+    // 数字岛：算出来几，就有几个水球、几把锤子连成一圈，一起射出去
     async s(q, m, o) {
       const x = mx(), h = G.hero, N = o.n ? Math.min(o.n, 24) : 8, c = [h.pos[0] + 2.2, 3.7, 0.4], R = 1.55, S = [], at = (i) => {
         const a = -i / N * 6.283 + Math.PI / 2;
@@ -597,8 +598,8 @@ const Sup = {
       moveTo(q, [...c], 0.35, { h: 0.3 });
       const d = Math.min(0.085, 0.8 / N);
       for (let i = 0; i < N; i++) {
-        const p = at(i), z = Props.add("star", { p, s: 0.01, emi: 1 });
-        pop(z, N > 12 ? 0.24 : 0.34, 0.2);
+        const p = at(i), z = o.tex ? Stk.add(o.tex, { p, s: 0.01, nosh: 1 }) : Props.add("star", { p, s: 0.01, emi: 1 });
+        pop(z, (N > 12 ? 0.24 : 0.34) * (o.tex ? 1.15 : 1), 0.2);
         S.push(z);
         VX.add("glint", { p, s: 0.3, s2: 1, life: 0.3, pal: "s", z: 0.6 });
         Snd.play("tick", 0.8, note(Math.min(12, i)));
@@ -761,6 +762,7 @@ const Sup = {
       big,
       B: big ? 1 : 0.66,
       n: w === "ma" && isN(t) ? val(t) : 0,
+      tex: w === "ma" && isGear(t) ? await Pic.tex(ammoOf(t)[2]) : null,
       s: big ? (k) => lerp(1.35, 1.7, k) : null,
       spin: big ? 0 : 6.283,
       async land(p) {

@@ -553,6 +553,7 @@ const Cam = {
   },
   // move to a shot; returns a promise
   to(o, dur = 1, ez = "io") {
+    if (o.eye && o.eye[2] > 8 && G.mon && G.mon.sp.king) o = Object.assign({}, o, { eye: [o.eye[0], o.eye[1] + 0.3, o.eye[2] * 1.17], tgt: [o.tgt[0], o.tgt[1] + 0.34, o.tgt[2]], shift: o.shift === void 0 ? Cam.shift : o.shift - 0.045 });
     if (Cam.tw && Cam.tw.res) Cam.tw.res();
     const a = { eye: [...Cam.eye], tgt: [...Cam.tgt], fov: Cam.fov, shift: Cam.shift, sx: Cam.sx, roll: Cam.roll };
     const b = Object.assign({}, a, { roll: 0, sx: 0 }, o);

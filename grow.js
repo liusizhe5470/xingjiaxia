@@ -316,7 +316,7 @@ const Dash = {
   // 听音能找对几个字母，拼读过哪些词
   phon() {
     const P = Save.d.ph, a = Object.keys(P.s), ok = a.filter((k) => P.s[k][1] > 0 && P.s[k][1] * 2 >= P.s[k][0]), r = Object.keys(P.r).filter((k) => P.r[k][1] > 0);
-    $("gphs").textContent = !a.length && !Object.keys(P.r).length ? "英语岛每一关都会练：听一个音，找出是哪个字母；再把字母的音连起来，认一个单词。练过以后，这里看得到结果。" : "听音找字母：练过 ".concat(a.length, " 个，").concat(ok.length, " 个找得准。拼读过、图也点对了的词：").concat(r.length, " 个").concat(r.length ? "。" : "，再练练就有了。");
+    $("gphs").textContent = !a.length && !Object.keys(P.r).length ? "英语岛大多数关都会练：听一个音，找出是哪个字母；再把字母的音连起来，认一个单词。练过以后，这里看得到结果。" : "听音找字母：练过 ".concat(a.length, " 个，").concat(ok.length, " 个找得准。拼读过、图也点对了的词：").concat(r.length, " 个").concat(r.length ? "。" : "，再练练就有了。");
     addAll($("gphw"), ...r.map((w) => el("span", "lt", w)));
   },
   // 三座岛现在各是第几档

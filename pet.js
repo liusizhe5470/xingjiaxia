@@ -1,5 +1,5 @@
 "use strict";
-const PETN = { wala: "Big Mouth", dong: "Ice Pop", hong: "Volcano", bobo: "Bubble", gun: "Fuzzy", bao: "Dino", jia: "Snappy", ka: "Robot", pot: "Flower", pud: "Pudding", ali: "Spacey", xue: "Snowy", tuo: "Spinny", lei: "Thunder" };
+const PETN = { wala: "Big Mouth", dong: "Ice Pop", hong: "Volcano", bobo: "Bubble", gun: "Fuzzy", bao: "Dino", jia: "Snappy", ka: "Robot", pot: "Flower", pud: "Pudding", ali: "Spacey", xue: "Snowy", tuo: "Spinny", lei: "Thunder", ling: "Ring-Ring", fang: "Blocky", dang: "Piggy" };
 for (const c in ZH) LINES["P" + c] = "它想吃这块饼干！".concat(c, "，").concat(ZH[c][2], "！");
 for (const t of new Set(WORLD.ma.it.flat())) {
   const k = kind(t), r = readT(t);
@@ -667,7 +667,7 @@ const MATE = {
     await G.wait(0.8);
   }
 };
-Object.assign(MATE, MATE3, MATE4);
+Object.assign(MATE, MATE3, MATE4, MATE5);
 FIN.mate = async () => {
   const h = G.hero, m = G.mon, k = Pet.mate(), q = G.mate = new Monster(k), lv = Pet.lv(k), z = 1;
   q.reset();

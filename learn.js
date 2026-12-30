@@ -64,10 +64,10 @@ DATA.en.forEach((r, j) => {
 const NOPIC = new Set(Object.keys(ZH).filter((c) => ZH[c][0] === "say"));
 const REGION = [["星光城", "Star City"], ["青草农场", "Green Farm"], ["海底世界", "Under the Sea"], ["恐龙丛林", "Dino Jungle"], ["糖果王国", "Candy Land"], ["星星太空", "Outer Space"], ["冰雪极地", "Ice World"], ["玩具城", "Toy Town"], ["彩虹云端", "Rainbow Clouds"]];
 const WORLD = {
-  zh: { n: "汉字岛", c: ["#ffb224", "#e0561c"], ch: ["天和地", "身体和动物", "看世界"], it: ["水火山", "日月木", "大小人", "石风雨", "", "口手足", "牛羊马", "鱼鸟虫", "花草果", "", "云星雪", "车船门", "上下飞", "哭笑跳", ""].map((s) => [...s]), mon: ["hong", "dong", "wala", "bobo", "hong", "bobo", "wala", "hong", "bobo", "wala", "dong", "hong", "bobo", "wala", "hong"] },
-  en: { n: "英语岛", c: ["#ff7fa8", "#c02a78"], ch: ["最先学的单词", "更多小单词", "身边的东西"], it: ["cat dog pig", "sun hat egg", "bus car cow", "cup box bed", "", "fox ant bee", "pie hen pen", "jet fan key", "log bag top", "", "duck frog ball", "bird fish boat", "cake milk book", "tree star moon", ""].map((s) => s ? s.split(" ") : []), mon: ["wala", "dong", "wala", "hong", "bobo", "wala", "dong", "bobo", "wala", "bobo", "hong", "bobo", "dong", "wala", "hong"] },
+  zh: { n: "汉字岛", c: ["#ffb224", "#e0561c"], ch: ["天和地", "身体和动物", "看世界"], it: ["水火山", "日月木", "大小人", "石风雨", "", "口手足", "牛羊马", "鱼鸟虫", "花草果", "", "云星雪", "车船门", "上下飞", "哭笑跳", ""].map((s) => [...s]) },
+  en: { n: "英语岛", c: ["#ff7fa8", "#c02a78"], ch: ["最先学的单词", "更多小单词", "身边的东西"], it: ["cat dog pig", "sun hat egg", "bus car cow", "cup box bed", "", "fox ant bee", "pie hen pen", "jet fan key", "log bag top", "", "duck frog ball", "bird fish boat", "cake milk book", "tree star moon", ""].map((s) => s ? s.split(" ") : []) },
   // 数字岛的题目写法见 math.js。同一关里三个答案不能一样
-  ma: { n: "数字岛", c: ["#4fb8ff", "#2a56d8"], ch: ["加一加，减一减", "十几和几十", "动动脑"], it: ["2+2 3+2 4+2", "3+3 5+2 4+4", "5-2 6-2 7-2", "6-4 8-3 9-2", "", "11 12 15", "13 16 18", "20 30 50", "24 35 47", "", "9_10 7_10 6_10", "10+2 10+5 10+8", "2,4,6 5,10,15 10,20,30", "10-3 5+4 9-5", ""].map((s) => s ? s.split(" ") : []), mon: ["wala", "dong", "bobo", "hong", "wala", "dong", "hong", "bobo", "wala", "dong", "hong", "bobo", "wala", "dong", "hong"] }
+  ma: { n: "数字岛", c: ["#4fb8ff", "#2a56d8"], ch: ["加一加，减一减", "十几和几十", "动动脑"], it: ["2+2 3+2 4+2", "3+3 5+2 4+4", "5-2 6-2 7-2", "6-4 8-3 9-2", "", "11 12 15", "13 16 18", "20 30 50", "24 35 47", "", "9_10 7_10 6_10", "10+2 10+5 10+8", "2,4,6 5,10,15 10,20,30", "10-3 5+4 9-5", ""].map((s) => s ? s.split(" ") : []) }
 };
 const SUBS = ["zh", "en", "ma"], NCP = 3 + DATA.zh.length, NLV = NCP * 5, NRG = NCP / 3, TCP = 9, TLV = TCP * 5, termOf = (cp) => cp / TCP | 0;
 const WORDS = {}, SENTS = {};
@@ -87,13 +87,20 @@ for (const w of SUBS) {
 }
 const TP = ["new", "new", "mix", "sent", "boss"], level = (w, i) => {
   const cp = i / 5 | 0, k = i % 5, tp = cp % TCP < 3 ? k === 4 ? "boss" : "new" : TP[k];
-  return { w, i, cp, k, rg: cp / 3 | 0, ch: cp < 3 ? cp : tp === "new" ? 1 : 2, tp, rev: k === 4, it: WORLD[w].it[i], mon: monOf(w, i) };
+  return { w, i, cp, k, rg: cp / 3 | 0, ch: cp < 3 ? cp : tp === "new" ? 1 : 2, tp, rev: k === 4, it: WORLD[w].it[i], all: k === 4 && cp % 3 === 2 ? [0, 1, 2].flatMap((j) => WORLD[w].it[(cp - j) * 5 + 4]) : null, mon: monOf(w, i) };
 };
-const STAR_ = [[4, 5, 4], [6, 7, 5], [8, 5, 8], [9, 4, 9], [10, 7, 10], [11, 1, 11], [12, 9, 12], [13, 10, 13]], MONN = [4, 6, 8, 9, 10, 11, 12, 13, 14], monOf = (w, i) => {
-  if (i < 15) return WORLD[w].mon[i];
-  const cp = i / 5 | 0, k = i % 5, s = SUBS.indexOf(w), rg = cp / 3 | 0, me = STAR_[rg - 1][(cp + s) % 3], O = SPECS.filter((x, j) => j !== me && j < MONN[rg]);
-  return k === 0 || k === 4 ? SPECS[me] || SPECS[0] : O[(cp * 3 + k * 5 + s * 2) % O.length];
+const MONT = {
+  zh: "hong dong wala bobo hong|bobo wala dong hong wala|dong wala bobo wala hong|gun bao wala hong gun|bao gun dong wala bao|gun wala bobo dong bao|jia gun bobo bao jia|ka jia wala dong ka|bobo ka gun dong jia|pot bao ka hong pot|gun pot wala jia gun|bao dong hong jia pot|pud ka dong wala pud|wala pud pot bao wala|jia pud ka gun pud|ali bao pot gun ali|ka ali wala bobo ka|jia dong pud wala ali|xue gun pud bobo xue|dong xue jia pot dong|ali xue hong gun xue|tuo wala xue bao tuo|ali tuo ka gun ali|pud wala pot dong tuo|lei dong tuo hong lei|pud lei bobo gun pud|ali bao xue ka lei",
+  en: "wala dong hong bobo wala|bobo hong wala dong bobo|dong bobo hong dong wala|bao gun dong wala bao|gun bao hong bobo gun|wala bao hong dong gun|ka gun bobo hong ka|jia ka wala bao jia|ka jia gun wala bobo|pot bao jia gun pot|gun pot ka wala gun|pot wala hong jia bao|dong pud hong pot dong|bao pud gun jia bao|ka wala bobo gun pud|ali gun pot dong ali|ka ali bao wala ka|pud bobo pot gun ali|xue ka dong pud xue|pot xue jia gun pot|bao ali wala jia xue|tuo hong xue bobo tuo|ka tuo gun pud ka|wala pot jia tuo ka|lei dong ali hong lei|gun lei pud tuo gun|bao ali tuo ka lei",
+  ma: "wala dong bobo hong wala|bobo hong wala dong bobo|hong wala bobo wala dong|gun bao wala dong gun|fang gun hong wala fang|gun fang wala hong bao|ling jia fang ka ling|jia ling bao bobo jia|ka ling gun jia dang|pot dang bao fang pot|fang pot jia dang fang|pot dang ling gun ka|pud wala fang ka pud|dang pud ka pot dang|ling fang pud jia ling|fang ali dang pot fang|dang ali ka pud dang|wala ling bao fang ali|xue fang dong dang xue|ling xue gun ali ling|ka xue pud dang fang|tuo dang xue fang tuo|dang tuo pot wala dang|pud ling jia fang tuo|pud lei dang fang pud|ling lei ali xue ling|ka dang tuo fang lei"
 };
+for (const w in MONT) MONT[w] = MONT[w].split(/[| ]/);
+const monOf = (w, i) => MONT[w][clamp(i, 0, NLV - 1)], kingOf = (w, r) => monOf(w, r * 15 + 14);
+const metOf = (w, n) => {
+  const S = new Set(MONT[w].slice(0, Math.max(0, n)));
+  return SPECS.filter((k, i) => S.has(k) || i < 4);
+};
+const firstOf = (k) => SUBS.map((w) => [w, MONT[w].indexOf(k)]).filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1])[0];
 const chIt = (w, cp) => cp < 3 ? WORLD[w].it[cp * 5 + 4] : WORLD[w].it[cp * 5 + 4], cpOf = {};
 for (const w of SUBS) for (let c = 0; c < NCP; c++) for (const t of chIt(w, c)) cpOf[t] = c;
 const CLASH = ["和河禾", "五午", "十石", "弟地", "夏下", "大象", "冬雪", "里力", "他她", "衣一", "友有", "歌哥", "机鸡", "虹红", "新心", "打大", "抱包", "糖汤", "冰饼", "彩菜", "谁水", "起七气", "会回", "左坐", "右有友", "过果", "床船", "也爷夜", "房家", "乐笑", "朋们", "朋和", "友和", "男哥弟他", "女姐妹她", "唱歌", "新车", "雷雨", "光日", "牙鸭", "路绿", "送冬", "茶叉", "伞三山", "桌捉", "这热", "年奶", "听星", "说手", "王忘", "桥叫", "进今", "孩海", "梦们", "生声"], CLASHE = ["fast car van bus truck", "slow turtle snail", "sun sunny day hot", "tired sleepy sleep", "long pencil pen", "tall tree", "brave boy hero", "king dad", "queen mom girl", "storm rain", "cold snow", "warm hot", "mouse rat", "rabbit chick", "read book", "open door", "house farm", "eat rice", "drink juice cup", "kick ball", "throw ball", "draw crayon", "write pencil", "dragon lizard snake", "parrot bird", "bath tub", "clock watch", "penguin bird", "owl bird", "teacher mom"].map((s) => s.split(" ")), clash = (w, a, b) => a !== b && (w === "zh" ? CLASH.some((s) => s.includes(a) && s.includes(b)) : w === "en" && CLASHE.some((s) => s.includes(a) && s.includes(b)));
@@ -248,11 +255,10 @@ for (const c in ZH) {
   LINES["u" + c] = "用".concat(c, "打它！");
   LINES["q" + c] = "强化武器，".concat(c, "！");
   LINES["w" + c] = "新武器，".concat(c, "！");
-  LINES["b" + c] = "它最怕这个字！".concat(c, "，").concat(ZH[c][2], "！");
   LINES["e" + c] = "不是这个！再找找".concat(c, "，").concat(ZH[c][2], "！");
 }
 for (const w in EN) LINES["c_" + w] = ["en", CAP(w) + "!"];
-Object.assign(LINES, { en: "英语岛！", ze_d: "用手指涂一涂，把它涂出来！", ze_h: "找一找，是哪个？", ze_p: "点一点字母，拼出这个单词！", ze_j: "接住字母，拼出这个单词！", ze_q: "强化武器！是哪个？", ze_n: "新武器！", ze_v: "它最怕这个！快找出来！", ze_vm: "暗号来啦！快找出来！", ze_v2: "不是它哦，再找找！", ze_P: "它想吃这块饼干！", ze_Y: "大声喊出来！", ze_T: "听一听，把词排成一句话！" });
+Object.assign(LINES, { en: "英语岛！", ze_d: "用手指涂一涂，把它涂出来！", ze_h: "找一找，是哪个？", ze_p: "点一点字母，拼出这个单词！", ze_j: "接住字母，拼出这个单词！", ze_q: "强化武器！是哪个？", ze_n: "新武器！", ze_v2: "不是它哦，再找找！", ze_P: "它想吃这块饼干！", ze_Y: "大声喊出来！", ze_T: "听一听，把词排成一句话！" });
 for (const t in CRY) if (CRY[t][2]) {
   if (!EN[t]) LINES["o" + t] = "".concat(t, "！").concat(CRY[t][2]);
 }
@@ -288,7 +294,6 @@ for (const t of new Set(WORLD.ma.it.flat())) {
   LINES["y" + t] = askT(t);
   LINES["x" + t] = fullT(t);
   LINES["q" + t] = "强化武器！" + askT(t);
-  LINES["w" + t] = "新武器！".concat(fullT(t));
   if (["add", "sub", "tri"].includes(kind(t))) LINES["a" + t] = "它想吃".concat(readT(t), "个苹果，算一算，喂几个？");
 }
 for (const t of WORLD.ma.it.flat()) if (kind(t) === "clk") {
