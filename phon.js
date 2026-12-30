@@ -22,7 +22,7 @@ const KIN = {};
 const SPIC = (w) => READS.includes(w) ? "k_" + w : picOf("en", w);
 for (const s of new Set(Object.values(GR).flat().map((q) => q.s))) if (s !== "-") LINES["ph@" + s] = ["en", "♪"];
 for (const w of READS) LINES["c_" + w] = ["en", w[0].toUpperCase() + w.slice(1) + "!"];
-Object.assign(LINES, { ph_hear: "听一听，这是哪个字母的声音？", ph_new: "来认一个单词！点一点每个字母，听听它怎么读！", ph_mix: "连起来听一听！", ph_find: "是哪一个？点一点图！", ph_self: "自己读一读，它是哪一个？", ph_you: "哇，你自己读出来啦！", ph_you2: "读对啦！" });
+Object.assign(LINES, { ph_hear: "听一听，这是哪个字母的声音？", ph_new: "来认一个单词！点一点每个字母，听听它怎么读！", ph_mix: "连起来听一听！", ph_find: "是哪一个？点一点图！", ph_self: "自己读一读，它是哪一个？", ph_you: "哇，你自己读出来啦！", ph_you2: "读对啦！", ph_two: "两个字母手拉手，念一个音！", ph_three: "三个字母手拉手，念一个音！" });
 const Phon = {
   // 听音找字母、自己读词的记录
   rec: () => Save.d.ph,
@@ -177,6 +177,21 @@ const rdl = (q, cls = "") => {
   e._q = q;
   return e;
 };
+Object.assign(Phon, {
+  /* ar、sh 这样几个字母念一个音的：头一回点到，念完音再说一句“两个字母手拉手，念一个音”，两个字母下面连着一道弯弯的线 */
+  told: /* @__PURE__ */ new Set(),
+  two(l, e) {
+    if (l.length < 2 || Phon.told.has(l)) return;
+    Phon.told.add(l);
+    Phon.tell = G.wait(1.15).then(() => {
+      if (!e.isConnected) return;
+      e.classList.remove("hand");
+      void e.offsetWidth;
+      e.classList.add("hand");
+      return say(l.length > 2 ? "ph_three" : "ph_two", { min: 1 });
+    });
+  }
+});
 Object.assign(Beat, {
   /* 拼一个单词，分三步：点字母听发音；字母一个一个亮起来，连成整个词念出来；再点对应的图。
      最难那一档，而且这个词以前拼对过，才跳过第二步，让他自己读（solo） */
@@ -215,7 +230,10 @@ Object.assign(Beat, {
       if (e._q.s === "-") {
         e.classList.add("shh");
         Snd.play("tap", 0.3, 0.7);
-      } else Phon.snd(e._q.s);
+      } else {
+        Phon.snd(e._q.s);
+        if (st === "tap") Phon.two(e._q.l, e);
+      }
       if (st !== "tap" || heardL.has(i)) return;
       heardL.add(i);
       e.classList.add("ok");
@@ -244,6 +262,12 @@ Object.assign(Beat, {
     await all;
     off();
     Hand.off();
+    if (Phon.tell) {
+      const p = Phon.tell;
+      Phon.tell = null;
+      await p;
+      await hush(2.4);
+    }
     const join = async () => {
       busy = true;
       row.classList.add("mix");

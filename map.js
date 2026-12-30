@@ -141,12 +141,10 @@ G.map = (w, ch, kv) => {
     const top = el("span", "nt");
     b.append(picEl("isle_n", "ni"), top);
     if (L.rev) {
-      const im = L.tmr ? Tmr.pic(13, 13) : el("img", "nm2");
-      if (!L.tmr) {
-        im.src = "mon".concat(SPEC[L.mon].id + 1, ".webp");
-        im.alt = "";
-      } else im.className = "nsh in";
-      top.append(im, picEl("crown", "ncr"));
+      const im = L.tmr ? Tmr.pic(13, 13) : monPic(L, "nm2");
+      if (L.tmr) im.classList.add("in");
+      top.append(im);
+      if (!Fight.big(L) && !L.chief) top.append(picEl("crown", "ncr"));
     } else if (L.tp === "mix") top.append(picEl("d_puzzle", "nbig"));
     else if (L.tp === "sent") top.append(picEl(w === "ma" ? "d_target" : "d_loco", "nbig"));
     else if (w === "ma" && !isN(L.it[0])) L.it.forEach((t) => top.append(aEl(t)));
@@ -328,7 +326,7 @@ G.reward = async (L, miss) => {
   const n = S.cnt[s.id];
   $("cnm").textContent = s.name;
   $("ctx").textContent = CARDTX[key];
-  $("cimg").src = "card" + (s.id ? s.id + 1 : "") + ".webp";
+  Tint.put($("cimg"), "card" + (s.id ? s.id + 1 : "") + ".webp", L.hue);
   const c = $("cno");
   c.innerHTML = "";
   for (let i = 0; i < Math.min(5, n); i++) c.append(starSvg());
@@ -345,7 +343,7 @@ G.reward = async (L, miss) => {
   p.innerHTML = "";
   const seen = [...new Set((!L.rev ? L.it : w === "ma" ? G.log.flatMap((l) => l.q || []) : G.log.map((l) => l.t)).map(String))].filter((t) => w !== "en" || EN[t] || READS.includes(t) || / /.test(t)).slice(0, 12);
   for (const t of seen) p.append(el("span", (w === "zh" ? "z" : "") + (t === String(got) ? " new" : ""), showT(t)));
-  $("ccnt").textContent = got ? "新武器：".concat(w === "ma" && isGear(got) ? ammoN(got) : showT(got)) : n > 1 ? "第 ".concat(n, " 次和").concat(s.short, "做朋友") : "认识了新朋友".concat(s.short);
+  $("ccnt").textContent = got ? "新武器：".concat(w === "ma" && isGear(got) ? ammoN(got) : showT(got)) : s.king ? n > 1 ? "第 ".concat(n, " 次打败").concat(s.short) : "打败了大魔王".concat(s.short) : n > 1 ? "第 ".concat(n, " 次和").concat(s.short, "做朋友") : "认识了新朋友".concat(s.short);
   const last = !L.daily && L.i >= NLV - 1;
   $("again").hidden = last;
   {
@@ -363,13 +361,14 @@ G.reward = async (L, miss) => {
   {
     const b = $("cpet");
     Pet.btn(b, w);
-    if (Pet.ate(key, w)) b.hidden = true;
-    else b.querySelector("img").src = Pet.face(key);
+    const pk = s.king ? Pet.first(w) : key;
+    if (!pk || Pet.ate(pk, w)) b.hidden = true;
+    else b.querySelector("img").src = Pet.face(pk);
     b.onclick = () => {
       if (G.phase !== "card") return;
       Snd.play("ok", 0.6);
       G.mapCh = L.daily ? void 0 : Math.min(NLV - 1, L.i + 1) / 5 | 0;
-      G.pet(w, key);
+      G.pet(w, pk);
     };
   }
   $("agb").textContent = L.daily ? "再复习一次" : "下一关";
@@ -377,7 +376,10 @@ G.reward = async (L, miss) => {
     const bb = $("cboss"), k = L.sure ? Gear.boss(w) : -1;
     bb.hidden = k < 0;
     if (k >= 0) {
-      bb.querySelector("img").src = "mon".concat(SPEC[level(w, k).mon].id + 1, ".webp");
+      {
+        const o = bb.querySelector("img,.mpi");
+        o.replaceWith(monPic(level(w, k), "mpb"));
+      }
       bb.onclick = () => {
         if (G.phase !== "card") return;
         G.phase = "go";
@@ -472,12 +474,12 @@ const Ahead = {
   // 一关要用的。now 是马上就要玩：直接放好
   level(L, now) {
     const w = L.w, P = placeOf(L.mon, L.rg), f = SPEC[L.mon].file, X = ["toys", "xs", w === "zh" ? "xz" : "xe"].slice(0, w === "ma" ? 2 : 3), S = Snd.files(songOf(L));
-    return [...now ? [() => Xf.get(w), () => Mons.get(L.mon)] : [...X.filter((n) => !Xf.p[n]).map((n) => () => Ahead.pre(n + ".bin")), () => Mons.p[L.mon] || Ahead.pre(f)], () => Pack.take(Pack.of(w, L.all || L.it, L)), () => W.warm(P), () => Pic.need(w, L.all || L.it), () => Army.ok || Ahead.pre("mini.bin"), () => Snd.grp("sfx"), () => Snd.grp("vox"), () => now ? Snd.need(songOf(L)) : Promise.all(S.filter((n) => !Snd.got[n]).map((n) => Ahead.pre("snd/".concat(n, ".mp3")))), () => Snd.grp("zoo"), () => Snd.grp("sup"), () => Suit.cuts(), ...storyOf(L) ? [() => Pack.take([storyOf(L)])] : [], ...L.rev && !L.daily ? [() => Pack.take([L.cp >= TCP * 2 ? "br" : L.cp >= TCP ? "u" : "t"])] : [], ...L.rev && BOOKS[w] && BOOKS[w][L.cp] ? [() => Pack.take(["bw", "b" + w + L.cp]), ...Book.places(w, L.cp).map((p) => () => W.warm(p)), () => Mons.p[BOOKS[w][L.cp].m] || Ahead.pre(SPEC[BOOKS[w][L.cp].m].file)] : []];
+    return [...now ? [() => Xf.get(w), () => Mons.get(L.mon)] : [...X.filter((n) => !Xf.p[n]).map((n) => () => Ahead.pre(n + ".bin")), () => Mons.p[L.mon] || Ahead.pre(f)], () => Pack.take(Pack.of(w, L.all || L.it, L)), () => W.warm(P), () => Pic.need(w, L.all || L.it), () => Army.ok || Ahead.pre("mini.bin"), () => Snd.grp("sfx"), () => Snd.grp("vox"), () => now ? Snd.need(songOf(L)) : Promise.all(S.filter((n) => !Snd.got[n]).map((n) => Ahead.pre("snd/".concat(n, ".mp3")))), ...Fight.big(L) ? [() => Snd.grp("vox3"), () => now ? Snd.need("king") : Promise.all(Snd.files("king").filter((n) => !Snd.got[n]).map((n) => Ahead.pre("snd/".concat(n, ".mp3"))))] : [], ...L.chief ? [() => Chief.load()] : [], () => Snd.grp("zoo"), () => Snd.grp("sup"), () => Suit.cuts(), ...storyOf(L) ? [() => Pack.take([storyOf(L)])] : [], ...L.rev && !L.daily ? [() => Pack.take([L.cp >= TCP * 2 ? "br" : L.cp >= TCP ? "u" : "t"])] : [], ...L.rev && BOOKS[w] && BOOKS[w][L.cp] ? [() => Pack.take(["bw", "b" + w + L.cp]), ...Book.places(w, L.cp).map((p) => () => W.warm(p)), () => Mons.p[BOOKS[w][L.cp].m] || Ahead.pre(SPEC[BOOKS[w][L.cp].m].file)] : []];
   },
   // 正在打第 i 关：取第 i+1 关的，再取每天都用得到的几样小东西
   next(L) {
     if (window.APK) return;
     const n = L.i !== void 0 && !L.daily && L.i + 1 < NLV ? Tmr.swap(level(L.w, L.i + 1), 1) : null;
-    Ahead.run([() => Snd.need("boss"), () => Snd.grp("win"), ...n ? Ahead.level(n) : [], () => Pack.take(["ar"]), ...SUBS.some((w) => Pet.can(w)) ? [() => Pack.take(["ap"]), () => W.warm("farm")] : [], () => Pack.take(["as"]), () => Suit.ahead()]);
+    Ahead.run([() => Fight.big(L) || Snd.need("boss"), () => Snd.grp("win"), ...n ? Ahead.level(n) : [], () => Pack.take(["ar"]), ...SUBS.some((w) => Pet.can(w)) ? [() => Pack.take(["ap"]), () => W.warm("farm")] : [], () => Pack.take(["as"]), () => Suit.ahead()]);
   }
 };

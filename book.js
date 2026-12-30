@@ -1332,7 +1332,8 @@ const Book = {
     });
     m.reset();
     Object.assign(m, { good: 1, flower: 1, lt: 0, at_: -0.12, lot: 0.18, mt: 0.12, hov: 0.6, pos: [1.45, 0, 0], ry: -0.45 });
-    m.scale = 0.66 * m.sp.scale;
+    m.hue = L.hue || 0;
+    m.scale = (m.sp.king ? 0.42 : 0.66) * m.sp.scale;
     h.vis = h.scarfOn = true;
     h.ready = 1;
     h.pos = [-1.35, 0, 0.1];

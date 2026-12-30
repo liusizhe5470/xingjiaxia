@@ -131,19 +131,29 @@ const Tale = {
     else Tale.lit.delete(r);
     City.paint(Tale.ct, Tale.al, b);
   },
+  // 大魔王用的是卡片上那张图，先取好；别的怪兽在 t/ 里
+  pics(k, ...p) {
+    if (SPEC[k].king) {
+      new Image().src = Pet.face(k);
+      return [];
+    }
+    return p.filter((x) => x !== "fr_" || !Tale.NOL.has(k)).map((x) => x + k + ".webp");
+  },
+  NOL: /* @__PURE__ */ new Set(["xue", "tuo", "lei"]),
+  // 这三只没有抱着灯的图，用平时那一张
   who(n, o) {
     var _a;
-    const d = el("div", "tlm"), im = el("img"), as = o.f ? Tale.AF[n] : Title.AS[n], h = Tale.H * o.h, w = h * as;
+    const d = el("div", "tlm"), im = el("img"), hu = o.f && G.L && G.L.mon === n ? G.L.hue : 0, as = SPEC[n] && SPEC[n].king ? 1 : o.f ? Tale.AF[n] : Title.AS[n], h = Tale.H * o.h, w = h * as;
     if (n === "hero") Suit.big(im);
-    else im.src = "t/".concat(o.f ? o.f > 1 ? "fn_" : "fr_" : "").concat(n, ".webp");
+    else Tint.put(im, SPEC[n].king ? Pet.face(n) : "t/".concat(o.f ? o.f > 1 || Tale.NOL.has(n) ? "fn_" : "fr_" : "").concat(n, ".webp"), hu);
     im.alt = "";
     d.style.width = w + "px";
     d.style.height = h + "px";
     d.style.zIndex = o.z || 1;
     d.append(im);
-    if (o.f === 1) {
+    if (o.f === 1 && !SPEC[n].king && !Tale.NOL.has(n)) {
       const b = el("img", "tl0");
-      b.src = "t/fn_".concat(n, ".webp");
+      Tint.put(b, "t/fn_".concat(n, ".webp"), hu);
       b.alt = "";
       d.append(b);
     }
@@ -372,7 +382,7 @@ const Tale = {
     const reg = City.reg(w, b - 1), was = City.lit();
     for (let c = a; c < b; c++) was.delete(City.reg(w, c));
     was.delete(28);
-    if (!await Tale.enter(was, ["fr_" + key + ".webp", "fn_" + key + ".webp"])) return Tale.leave();
+    if (!await Tale.enter(was, Tale.pics(key, "fr_", "fn_"))) return Tale.leave();
     const n = City.count(), P = E.asp < 1, [u, v] = City.mid(reg), left = u > 0.5;
     UI.skip(true);
     Snd.stopMusic(0.6);
@@ -380,7 +390,7 @@ const Tale = {
     Tale.pill(n - b + a);
     await G.wait(0.5);
     const m = Tale.who(key, { f: 1, x: P ? 0.5 : left ? 0.2 : 0.8, y: P ? 0.9 : 0.94, h: P ? 0.3 : 0.52, z: 3 });
-    Snd.play(key.slice(0, 2) + "_joy", 0.9);
+    Snd.play(SPEC[key].voice + "_joy", 0.9);
     await G.tween(0.5, (k) => {
       m.up = k;
     }, "back");
@@ -479,17 +489,18 @@ addEventListener("resize", () => {
 const Tmr = {
   w: null,
   new_: false,
+  key: (i) => SPECS[i] || KINGK[i - SPECS.length],
   due() {
     const t = Save.d.tmr;
-    return t && !t.u && t.d < Day.now() ? SPECS[t.i] || null : null;
+    return t && !t.u && t.d < Day.now() ? Tmr.key(t.i) || null : null;
   },
   // 收工时定下明天是谁：最近在玩的那座岛，下一关的怪兽；和刚打完的那只不一样
   set() {
     const n = Day.now(), t = Save.d.tmr;
-    if (t && t.d === n && !Tmr.new_ && SPECS[t.i]) return SPECS[t.i];
+    if (t && t.d === n && !Tmr.new_ && Tmr.key(t.i)) return Tmr.key(t.i);
     const now = G.L && G.L.mon, S = SUBS.slice().sort((a, b) => (Tmr.w === b) - (Tmr.w === a)), A = S.filter((w) => Save.d.prog[w] < NLV).map((w) => level(w, Save.d.prog[w]).mon), k = A.find((x) => x !== now) || pick(SPECS.slice(0, 4).filter((x) => x !== now));
     Tmr.new_ = false;
-    const i = SPECS.indexOf(k);
+    const i = SPEC[k].id;
     Save.each((d) => {
       d.tmr = { i, d: n, u: 0 };
     });
@@ -504,33 +515,47 @@ const Tmr = {
     Save.put();
   },
   // 今天的第一关，换成昨天露过影子的那只。大王关在地图上画着是谁，只有地图也换了才换
+  // 大魔王关一定是大魔王自己：昨天的影子就是他，才算数
   swap(L, map) {
     const k = Tmr.due();
-    if (k && !L.tmr && (map || !L.rev)) {
+    if (!k || L.tmr) return L;
+    if (Fight.big(L) || SPEC[k].king) {
+      if (L.mon === k) L.tmr = 1;
+    } else if (map || !L.rev) {
       L.mon = k;
       L.tmr = 1;
+      L.hue = 0;
       L.gang = null;
     }
     return L;
   },
   SW: { wala: [406, 408], dong: [449, 350], hong: [419, 257], bobo: [375, 400], bao: [248, 371], gun: [405, 346], jia: [459, 277], ka: [378, 405], pot: [241, 362], pud: [289, 329], ali: [283, 285], xue: [368, 311], tuo: [394, 299], lei: [337, 317], ling: [378, 320], fang: [307, 347], dang: [354, 308] },
   // 地图上，今天第一关那座小岛后面藏着的影子
-  pic(W_, H) {
-    const k = Tmr.due(), [w, h] = Tmr.SW[k], d = el("span", "nsh"), a = el("img"), b = el("img");
-    a.src = "t/sh_".concat(k, ".webp");
-    b.src = "t/ey_".concat(k, ".webp");
+  // 影子和一眨一眨的眼睛。大魔王的影子就是他自己涂黑，眼睛另外有一张
+  put(d, k) {
+    const [a, b, c] = d.children, K = SPEC[k].king;
+    d.classList.toggle("ksh", !!K);
+    a.src = K ? Pet.fierce(k) : "t/sh_".concat(k, ".webp");
     a.alt = b.alt = "";
+    b.hidden = !!K;
+    c.hidden = !K;
+    if (K) sheet(c, "keye.webp", 3, 3, KINGK.indexOf(k));
+    else b.src = "t/ey_".concat(k, ".webp");
+  },
+  sw: (k) => Tmr.SW[k] || [440, 440],
+  pic(W_, H) {
+    const k = Tmr.due(), [w, h] = Tmr.sw(k), d = el("span", "nsh");
+    d.append(el("img"), el("img"), el("i"));
+    Tmr.put(d, k);
     d.style.width = Math.min(W_, H * w / h) + "em";
-    d.append(a, b);
     return d;
   },
   // 窗外：大月亮、小山坡，山坡后面慢慢冒出一个影子，一眨一眨地看过来
   draw() {
     const k = Tmr.set(), b = $("eysh");
     b.className = "eysh " + k;
-    b.children[0].src = "t/sh_".concat(k, ".webp");
-    b.children[1].src = "t/ey_".concat(k, ".webp");
-    b.style.width = Tmr.SW[k][0] / 20 + "em";
+    Tmr.put(b, k);
+    b.style.width = Tmr.sw(k)[0] / 20 + "em";
     return k;
   },
   up(on) {

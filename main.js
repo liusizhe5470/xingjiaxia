@@ -132,11 +132,12 @@ const boot = async (state) => {
     if (ok) for (const k of ["a", ...Save.d.tale ? [] : ["t0"]]) Pack.file(k);
   });
   (async () => {
-    for (const n of ["sfx", "vox", "vox2", "zoo", "sup"]) await Snd.grp(n);
+    for (const n of ["sfx", "vox", "vox2", "vox3", "zoo", "sup"]) await Snd.grp(n);
     Snd.need("title");
     await Xf.get(lw[0]);
     for (const k of ALL) if (k !== first) await Mons.get(k);
     for (const w of lw) await Xf.get(w);
+    Chief.load();
     Snd.need("boss");
     await Snd.grp("win");
     for (const n in THEMES) await W.warm(n);

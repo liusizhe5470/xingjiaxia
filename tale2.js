@@ -8,6 +8,7 @@ Object.assign(LINES, {
   u_give: "它把星星还给我们啦！",
   u_up: "星星回家啦！",
   u_zh: "哇，熊猫星座亮起来啦！",
+  u_en: "哇，鲸鱼星座亮起来啦！",
   u_ma: "哇，火箭星座亮起来啦！",
   u_all: "天上的星星，全都回家啦！谢谢你，小英雄！",
   u_all2: "从今天起，星星和灯，每天晚上一起亮晶晶！"
@@ -15,7 +16,7 @@ Object.assign(LINES, {
 for (let n = 1; n < 27; n++) {
   LINES["u_left" + n] = n === 1 ? "还有最后一颗星星，等着我们去找！" : "还有".concat(n === 2 ? "两" : zhNum(n), "颗星星，等着我们去找！");
 }
-Rec.groups.push(["小故事（星星）", ["u_1", "u_2", "u_3", "u_4", "u_5", "u_give", "u_up", "u_zh", "u_ma", "u_all", "u_all2"]]);
+Rec.groups.push(["小故事（星星）", ["u_1", "u_2", "u_3", "u_4", "u_5", "u_give", "u_up", "u_zh", "u_en", "u_ma", "u_all", "u_all2"]]);
 const Sky9 = {
   on: false,
   S: {},
@@ -259,7 +260,7 @@ const Sky9 = {
     Sky9.lean = 0;
     Sky9.low = 0;
     Sky9.fill((s, k2) => k2 < (s === w ? a : Sky9.chap(s)));
-    if (!await Tale.enter(City.lit(), ["fn_" + key + ".webp"])) return Tale.leave();
+    if (!await Tale.enter(City.lit(), Tale.pics(key, "fn_"))) return Tale.leave();
     Sky9.show(true);
     const n = Sky9.count(), P = E.asp < 1, k = b - 1;
     for (const s of SUBS) Sky9.im[s].classList.toggle("on", Sky9.S[s].every(Boolean));
@@ -270,7 +271,7 @@ const Sky9 = {
     Tale.pill(n - b + a);
     await G.wait(0.4);
     const m = Tale.who(key, { f: 2, x: P ? 0.5 : 0.72, y: P ? 0.9 : 0.95, h: P ? 0.28 : 0.5, z: 3 }), y0 = m.y, st = Sky9.star(m);
-    Snd.play(key.slice(0, 2) + "_joy", 0.9);
+    Snd.play(SPEC[key].voice + "_joy", 0.9);
     await G.tween(0.5, (z) => {
       m.up = z;
     }, "back");

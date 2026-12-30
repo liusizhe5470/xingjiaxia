@@ -1624,7 +1624,7 @@ const popNum = (n, p, c) => {
   if (c) d.style.color = c;
   $("play").append(d);
   const [x, y] = E.project(p);
-  d.style.left = x + "px";
-  d.style.top = y + "px";
+  d.style.left = clamp(x, E.w * 0.06, E.w * 0.94) + "px";
+  d.style.top = Math.max(y, E.h * (E.asp < 1 ? 0.2 : 0.27)) + "px";
   setTimeout(() => d.remove(), 900);
 };

@@ -19,7 +19,7 @@ const Moves = {
     if (Pic.T.has(n)) return Pic.T.get(n);
     try {
       const im = new Image();
-      im.src = Pet.face(k);
+      im.src = Pet.fierce(k);
       await im.decode();
       if (!Pic.T.has(n)) {
         const t = E.tex(im, { mip: true, pre: true });
@@ -34,7 +34,7 @@ const Moves = {
 };
 FIN.mv = async (k) => {
   const h = G.hero, m = G.mon, lv = Math.min(2, Moves.get()[k] || 1), T = await Moves.face(k), x = h.pos[0];
-  if (VOX2[SPEC[k].voice + "_call"]) Snd.grp("vox2");
+  voxOf(k);
   if (k === "dang") await Pic.tex("d_coin");
   if (k === "ali") await Pic.tex("d_ufo");
   UI.bars(true);
@@ -118,7 +118,7 @@ const Gift = {
     };
     if (g.heart) await one("gh", [icon("i-heart"), el("b", "", "+1")], "多了一颗心！", "heart");
     const im = el("img");
-    im.src = Pet.face(g.k);
+    im.src = Pet.fierce(g.k);
     im.alt = "";
     await one("gm", [im, el("b", "", MOVE[g.k][0])], g.lv > 1 ? "绝招升级啦！" : "学会了新绝招！", [g.lv > 1 ? "lvup_" : "learn_", "fm_" + g.k]);
     await one("gc", [picEl("trophy"), el("b", "", REGION[g.rg][0])], "大魔王的奖杯！", "cup");

@@ -897,9 +897,7 @@ Object.assign(Beat, {
       const he = el("img", "mzh");
       Suit.im(he, "face");
       he.alt = "";
-      const mo = el("img", "mzm");
-      mo.src = "mon".concat(G.mon.sp.id + 1, ".webp");
-      mo.alt = "";
+      const mo = monPic(G.mon, "mzm");
       b.append(he, G_, mo);
       G_.append(el("i", "wlk"));
       const wk = G_.lastChild, wi = el("img");

@@ -36,7 +36,9 @@ const Pet = {
   ate: (k, w) => Save.d.ate[SPEC[k].id + w] === Day.now(),
   hungry: (w) => Pet.mine().filter((k) => !Pet.ate(k, w)),
   can: (w) => learned(w).length > 2 && Pet.mine().length > 0,
+  // face 是变乖以后的样子；fierce 是没变乖的时候，大魔王的绝招用这一张
   face: (k) => "card".concat(SPEC[k].id ? SPEC[k].id + 1 : "", ".webp"),
+  fierce: (k) => SPEC[k].king ? "mon".concat(SPEC[k].id + 1, ".webp") : Pet.face(k),
   name: (k) => SPEC[k].short,
   // 今天来帮忙的是谁：最后喂的那只
   mate() {

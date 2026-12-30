@@ -253,9 +253,9 @@ const Shelf = {
       };
       return b;
     });
-    const mvs = Moves.get(), mv = SPECS.map((k) => {
+    const mvs = Moves.get(), mv = [...KINGS].map((k) => {
       const n = mvs[k] || 0, b = el("button", "bw sf-m sf-v" + (n ? "" : " no")), im = el("img");
-      im.src = Pet.face(k);
+      im.src = Pet.fierce(k);
       im.alt = "";
       shades(b, "--c", "#7a4af0");
       b.append(im, el("b", "", n ? MOVE[k][0] : "？"));
@@ -278,7 +278,7 @@ const Shelf = {
       };
       return b;
     });
-    box.replaceChildren(...sec("战甲", "".concat(now + 1, "/").concat(Rank.N.length), ...su), ...sec("超级绝招", "".concat(S.sup.length, "/3"), ...sup), ...sec("打赢大魔王学会的绝招", "".concat(Object.keys(mvs).length, "/").concat(MV_N), ...mv.filter((_, i) => KINGS.has(SPECS[i]))), ...sec("怪兽朋友", "".concat(S.cnt.slice(0, SPECS.length).filter(Boolean).length, "/").concat(SPECS.length), ...pal), ...["zh", "en"].flatMap((w) => sec(w === "zh" ? "汉字小书" : "英语小书", "读完 ".concat(BOOKS[w].filter((_, c) => Book.n(w, c)).length, "/").concat(BOOKS[w].length), ...Book.shelf(w, box))), ...sec("奖章", "".concat(M.filter((m) => m.ok).length, "/").concat(M.length), ...med));
+    box.replaceChildren(...sec("战甲", "".concat(now + 1, "/").concat(Rank.N.length), ...su), ...sec("超级绝招", "".concat(S.sup.length, "/3"), ...sup), ...sec("打赢大魔王学会的绝招", "".concat(Object.keys(mvs).length, "/").concat(MV_N), ...mv), ...sec("怪兽朋友", "".concat(S.cnt.slice(0, SPECS.length).filter(Boolean).length, "/").concat(SPECS.length), ...pal), ...["zh", "en"].flatMap((w) => sec(w === "zh" ? "汉字小书" : "英语小书", "读完 ".concat(BOOKS[w].filter((_, c) => Book.n(w, c)).length, "/").concat(BOOKS[w].length), ...Book.shelf(w, box))), ...sec("奖章", "".concat(M.filter((m) => m.ok).length, "/").concat(M.length), ...med));
   },
   shut() {
     const d = $("sfd");
@@ -325,12 +325,12 @@ const Shelf = {
     let line, c = "#8a5cf0";
     if (w === "mv") {
       const im = el("img");
-      im.src = Pet.face(t);
+      im.src = Pet.fierce(t);
       im.alt = "";
       a.append(im);
       a.classList.add("sf-big");
       const lv = Moves.get()[t] || 1;
-      b.append(el("h2", "", MOVE[t][0]), el("p", "", "打赢".concat(SPEC[t].name.split("·")[0], "大魔王学会的。").concat(lv > 1 ? "已经升级，能连着打两次！" : "最后一击可以用它。")));
+      b.append(el("h2", "", MOVE[t][0]), el("p", "", "打赢大魔王".concat(SPEC[t].name.split("·")[0], "学会的。").concat(lv > 1 ? "已经升级，能连着打两次！" : "最后一击可以用它。")));
       line = "fm_" + t;
       c = "#7a4af0";
     } else if (w === "sup") {

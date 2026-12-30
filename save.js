@@ -31,7 +31,7 @@ const Day = {
   },
   short: (d) => Day.md(d).join("/")
 };
-const ITEMS = {}, ISLE = {}, NMON = 17;
+const ITEMS = {}, ISLE = {}, NMON = 26;
 for (const w of SUBS) {
   ITEMS[w] = [...new Set(WORLD[w].it.filter((x, i) => i % 5 !== 4).flat())];
   for (const t of ITEMS[w]) ISLE[t] = w;

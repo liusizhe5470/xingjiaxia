@@ -187,11 +187,16 @@ const SPEC = {
 };
 const SPECS = ["wala", "dong", "hong", "bobo"];
 const SMOOTH = { brow: 1, nose: 1, mouth: 1, gum: 1, tong: 1 };
+const NOHUE = { 10: 1, 11: 1, 12: 1 }, HUE8 = /* @__PURE__ */ new Set(["pot", "ling", "fang", "dang"]);
 class Monster extends Actor {
   constructor(key) {
     super("mon_" + key);
     const s = this.sp = SPEC[key];
     this.key = key;
+    if (s.pose && !this.m.posed) {
+      this.m.posed = 1;
+      for (const j in s.pose) this.m.joints[this.m.ix[j]].rot[0] += s.pose[j];
+    }
     this.mouth = 0;
     this.mt = 0;
     this.lid = 0.3;
@@ -285,6 +290,13 @@ class Monster extends Actor {
   }
   opts(p) {
     const o = super.opts(p);
+    if (this.hue && !NOHUE[p.mat] && (p.mat !== 8 || HUE8.has(this.key)) && p.n !== "coin") o.hue = this.hue;
+    if (this.sp.mt) {
+      const q = this.sp.mt[p.n];
+      if (q) o.mat = q;
+      if (this.sp.dts && this.sp.dts[q]) o.dt = this.sp.dts[q];
+    }
+    if (this.sp.king && this.dark > 0.01 && p.mat !== 6 && p.mat !== 15) o.flash = [4e-3, 3e-3, 0.012, this.dark];
     if (p.mat === 11) {
       const d = this.dizzy > 0.4 ? [Math.sin(this.t * 9) * 0.3, Math.cos(this.t * 9) * 0.3] : this.gaze;
       o.gaze = [d[0], d[1], 1];
@@ -292,7 +304,7 @@ class Monster extends Actor {
       o.ib = this.sp.ib;
     }
     o.belly = this.key === "wala" ? this.glow : 0;
-    if ((p.mat === 7 || p.mat === 16) && !SMOOTH[p.n]) o.dt = this.sp.dt;
+    if ((p.mat === 7 || p.mat === 16) && !SMOOTH[p.n] && !o.dt) o.dt = this.sp.dt;
     o.emi = this.sp.emi ? this.sp.emi(this, p) : 1 + 0.5 * Math.sin(this.t * 3);
     if (p.n === "stem") o.tint = [0.25, 0.72, 0.35, 1];
     else if (p.n === "lid" || p.n === "lidlo" || p.n === "lid3" || p.n === "lidlo3" || p.n === "rim") {
@@ -322,7 +334,7 @@ class Monster extends Actor {
     const t = performance.now();
     if (kind === "hurt" && t - (this.sv || 0) < 260) return;
     this.sv = t;
-    Snd.play(this.sp.voice + "_" + (kind === "roar" ? "mad" : kind), Math.min(1.3, v * 1.25), (this.sp.small ? 1.32 : 1) * rand(0.96, 1.05));
+    Snd.play(this.sp.voice + "_" + (kind === "roar" ? "mad" : kind), Math.min(1.3, v * 1.25), (this.small ? 1.6 : this.sp.small ? 1.32 : 1) * rand(0.96, 1.05));
   }
   tween(c, a) {
     this.tn = [...c, 0];

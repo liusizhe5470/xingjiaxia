@@ -67,7 +67,7 @@ const Fight = {
     }
     a.classList.toggle("h10", F.max > 12);
     for (let i = 0; i < F.mx; i++) b.append(el("i"));
-    $("fmi").src = "mon".concat(SPEC[L.mon].id + 1, ".webp");
+    monFace(L);
     $("fh").classList.toggle("kg", F.big(L));
     $("fbar").classList.toggle("mny", F.mx > 11);
     $("frg").hidden = n === 0;
@@ -674,7 +674,7 @@ const Fight = {
   },
   // 头上戴着王冠的是头目
   crown(L) {
-    if (!L.rev || L.daily) return;
+    if (!L.rev || L.daily || G.mon.sp.king || G.mon.chief) return;
     const m = G.mon, c = Props.add("crown", { p: m.sp.top(m), s: 0.01, keep: 1 });
     c.fn = (q) => {
       const a = m.sp.top(m);

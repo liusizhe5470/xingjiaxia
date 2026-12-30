@@ -1,5 +1,5 @@
 "use strict";
-const PAL6 = "hwkafs";
+const PAL6 = "hwkafsq";
 const VXC = {
   // 烟暗处、烟亮处、光的三段颜色
   h: [[0.16, 0.05, 0.1], [1, 0.62, 0.42], [1, 0.22, 0.02], [1, 0.62, 0.1], [1, 0.97, 0.72]],
@@ -7,7 +7,8 @@ const VXC = {
   k: [[0.26, 0.17, 0.16], [0.93, 0.8, 0.66], [1, 0.42, 0.1], [1, 0.75, 0.3], [1, 1, 0.85]],
   a: [[0.22, 0.5, 0.58], [0.95, 1, 1], [0.1, 0.7, 0.75], [0.55, 1, 0.92], [1, 1, 1]],
   f: [[0.75, 0.22, 0.52], [1, 0.86, 0.8], [1, 0.3, 0.62], [1, 0.8, 0.25], [1, 1, 0.85]],
-  s: [[0.4, 0.16, 0.6], [1, 0.84, 0.62], [1, 0.45, 0.12], [1, 0.8, 0.22], [1, 1, 0.86]]
+  s: [[0.4, 0.16, 0.6], [1, 0.84, 0.62], [1, 0.45, 0.12], [1, 0.8, 0.22], [1, 1, 0.86]],
+  q: [[0.055, 0.016, 8e-3], [0.3, 0.12, 0.05], [0.42, 0.2, 0.1], [0.8, 0.5, 0.3], [1, 0.86, 0.7]]
 };
 const VXS = {
   // 大招的背景：最外面、中间、一道道的光
@@ -51,7 +52,7 @@ const VX = {
     })());
   },
   make() {
-    const gl = E.gl, RAMP = "uniform vec3 uC[30];vec3 ramp(float R,int p){float a=clamp(R*2.2,0.,1.),b=clamp(R*1.9-.55,0.,1.),d=clamp(R*1.9-1.05,0.,1.);return (mix(uC[p*5+2],uC[p*5+3],b)*(1.-d)+uC[p*5+4]*d)*a;}";
+    const gl = E.gl, RAMP = "uniform vec3 uC[35];vec3 ramp(float R,int p){float a=clamp(R*2.2,0.,1.),b=clamp(R*1.9-.55,0.,1.),d=clamp(R*1.9-1.05,0.,1.);return (mix(uC[p*5+2],uC[p*5+3],b)*(1.-d)+uC[p*5+4]*d)*a;}";
     VX.pq = E.prog(
       HEAD + "layout(location=0) in vec2 aQ;layout(location=1) in vec4 iP;layout(location=2) in vec4 iS;layout(location=3) in vec4 iU;layout(location=4) in vec4 iW;layout(location=5) in vec4 iM;uniform mat4 uV,uP;out vec2 vA,vB;out vec4 vK;out float vY;flat out int vPal;\nvoid main(){float c=cos(iS.x),s=sin(iS.x);vec2 q=vec2(aQ.x*iS.y,aQ.y+iM.x)*iP.w;q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);vec4 p;if(iM.y>.5)p=uV*vec4(iP.x+q.x,iP.y,iP.z-q.y,1.);else{p=uV*vec4(iP.xyz,1.);p.xy+=q;p.z+=iW.w;}gl_Position=uP*p;vec2 u=vec2(aQ.x*.5+.5,.5-aQ.y*.5)*iW.xy;vA=iU.xy+u;vB=iU.zw+u;vK=vec4(iW.z,iS.w,iM.z,iM.w);vY=.5-aQ.y*.5;vPal=int(iS.z+.5);}",
       HEAD + RAMP + "in vec2 vA,vB;in vec4 vK;in float vY;flat in int vPal;uniform sampler2D uR,uG,uA;out vec4 o;vec3 look(vec2 u){return vec3(texture(uR,u).r,texture(uG,u).r,texture(uA,u).r);}\nvoid main(){vec3 t=look(vA);if(vK.x>.001)t=mix(t,look(vB),vK.x);float A=t.b*vK.w,k=clamp(t.g/max(t.b,.01),0.,1.);vec3 c=mix(uC[vPal*5],uC[vPal*5+1],k)*A+ramp(t.r*vK.z,vPal);o=vec4(c*vK.y,A*vK.y)*(1.-smoothstep(.86,1.,vY));}"

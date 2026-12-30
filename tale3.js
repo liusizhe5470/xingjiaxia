@@ -8,6 +8,7 @@ Object.assign(LINES, {
   br_give: "它把彩虹还给我们啦！",
   br_up: "咔嗒，又拼好一块！",
   br_zh: "哇，红红的这一道，全拼好啦！",
+  br_en: "哇，黄黄的这一道，全拼好啦！",
   br_ma: "哇，蓝蓝的这一道，全拼好啦！",
   br_all: "彩虹桥拼好啦！小朋友们，可以回家啦！谢谢你，小英雄！",
   br_all2: "以后每次下过雨，抬头看一看，彩虹会来跟你打招呼！"
@@ -15,7 +16,7 @@ Object.assign(LINES, {
 for (let n = 1; n < 27; n++) {
   LINES["br_left" + n] = n === 1 ? "还差最后一块，彩虹桥就拼好啦！" : "还有".concat(n === 2 ? "两" : zhNum(n), "块彩虹，等着我们去找！");
 }
-Rec.groups.push(["小故事（彩虹）", ["br_1", "br_2", "br_3", "br_4", "br_5", "br_give", "br_up", "br_zh", "br_ma", "br_all", "br_all2"]]);
+Rec.groups.push(["小故事（彩虹）", ["br_1", "br_2", "br_3", "br_4", "br_5", "br_give", "br_up", "br_zh", "br_en", "br_ma", "br_all", "br_all2"]]);
 const Arc = {
   on: false,
   S: {},
@@ -407,7 +408,7 @@ const Arc = {
   },
   /* ---------- 打完一章，拼回一块 ---------- */
   async back(w, a, b, key) {
-    if (!await Arc.enter(["fn_" + key + ".webp"])) return Tale.leave();
+    if (!await Arc.enter(Tale.pics(key, "fn_"))) return Tale.leave();
     Arc.fill((s, k2) => k2 < (s === w ? a : Arc.chap(s)));
     const n = Arc.count(), P = E.asp < 1, k = b - 1;
     UI.skip(true);

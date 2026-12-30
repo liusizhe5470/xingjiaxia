@@ -425,11 +425,26 @@ const splatHero = (C) => {
   const p = G.hero.at("head", 0, 0.4, 0.6);
   for (let i = 0; i < 26; i++) E.spawn({ p: [...p], v: FX.dir(rand(1, 4), 1.5), g: 8, img: 8, s: rand(0.05, 0.16), life: rand(0.5, 1), c: pick(C), add: 0 });
 };
+const mudc = (c, k) => "#" + [1, 3, 5].map((i) => clamp(Math.round(parseInt(c.substr(i, 2), 16) * k + (k > 1 ? 22 : 0)), 0, 255).toString(16).padStart(2, "0")).join("");
 const mud = (c = "#6b4020", n = 5) => {
   const b = el("div", "mud");
   for (let i = 0; i < n; i++) {
+    const N = 11, P = [], r0 = rand(0, 6);
+    for (let k = 0; k < N; k++) {
+      const a = (k + rand(-0.25, 0.25)) / N * 6.283, r = 27 * (k % 2 ? rand(0.8, 0.98) : rand(1.05, 1.42));
+      P.push([60 + Math.cos(a) * r, 52 + Math.sin(a) * r * 0.86]);
+    }
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], f = (v) => v.toFixed(1), M = P.map((p, k) => mid(p, P[(k + 1) % N])), d = "M".concat(f(M[N - 1][0]), " ").concat(f(M[N - 1][1])) + P.map((p, k) => "Q".concat(f(p[0]), " ").concat(f(p[1]), " ").concat(f(M[k][0]), " ").concat(f(M[k][1]))).join("") + "Z", D = [0, 1, 2].map((k) => {
+      const x = 44 + k * 15 + rand(-4, 4), h = rand(16, 44), w = rand(3, 5);
+      return '<path d="M'.concat(f(x - w), " 62V").concat(f(78 + h - w), "a").concat(f(w), " ").concat(f(w), " 0 0 0 ").concat(f(w * 2), ' 0V62z"/>');
+    }).join(""), O = [0, 1, 2, 3].map(() => {
+      const a = rand(0, 6.28), q = rand(42, 54);
+      return '<circle cx="'.concat(f(60 + Math.cos(a) * q), '" cy="').concat(f(52 + Math.sin(a) * q * 0.8), '" r="').concat(f(rand(1.6, 4.2)), '"/>');
+    }).join("");
     const e = el("i");
-    e.style.cssText = "left:".concat(6 + rand(0, 78), "%;top:").concat(4 + rand(0, 46), "%;width:").concat(9 + rand(0, 9), "em;height:").concat(8 + rand(0, 8), "em;background:").concat(c, ";border-radius:").concat(40 + rand(0, 30), "% ").concat(40 + rand(0, 30), "% ").concat(45 + rand(0, 20), "% ").concat(45 + rand(0, 20), "%;animation-delay:").concat(i * 0.04, "s");
+    e.style.cssText = "left:".concat(4 + (i * 37 + rand(0, 24)) % 84, "%;top:").concat(2 + rand(0, 44), "%;animation-delay:").concat(i * 0.04, "s");
+    const z = rand(14, 25);
+    e.innerHTML = '<svg viewBox="0 0 120 130" style="width:'.concat(f(z), "em;height:").concat(f(z * 1.08), 'em"><g fill="').concat(mudc(c, 0.62), '" transform="translate(1.5 3)"><path d="').concat(d, '"/>').concat(D, '</g><g fill="').concat(c, '"><path d="').concat(d, '"/>').concat(D).concat(O, '</g><path d="').concat(d, '" fill="none" stroke="').concat(mudc(c, 1.35), '" stroke-width="2.4" stroke-dasharray="26 200" stroke-dashoffset="').concat(f(-r0 * 4), '" stroke-linecap="round" transform="translate(4.2 4) scale(.93)"/><ellipse cx="48" cy="40" rx="8" ry="4.4" fill="').concat(mudc(c, 1.75), '" opacity=".75" transform="rotate(-28 48 40)"/></svg>');
     b.append(e);
   }
   $("play").append(b);
@@ -1066,15 +1081,16 @@ const Big = {
       })();
     };
     m.ring = 1;
-    await Fx[k](A, B, -1, hit, ["gun", "pud", "tuo"].includes(k) ? m : null);
+    await Fx[k](A, B, -1, hit, ["gun", "pud", "tuo", "niu"].includes(k) ? m : null);
     m.ring = 0;
     if (!once) hit();
     await done;
     m.mt = 0;
     m.stop();
-    m.pos[0] = MX;
-    m.pos[1] = 0;
-    m.pos[2] = m.sp.king ? -0.5 : 0;
+    m.pos = m.sp.king ? kHome(m) : [MX, 0, 0];
+    m.fast = 0;
+    h.pos = [HX, 0, 0];
+    h.vis = true;
     Cam.to(BAT, 0.5);
   }
 };

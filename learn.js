@@ -85,20 +85,35 @@ for (const w of SUBS) {
     if (w === "en") SENTS["en" + (j + 3)] = r[2].split(" ").filter(Boolean).map((x) => x.split("/"));
   });
 }
+const MHUE = { wala: [1.6, -2.4, 2.5], dong: [0.8, -1.6, 3.14], hong: [0.8, -0.8, 1.2], bobo: [1.6, 3.14, -1.6], gun: [3.14, -1, 1.6], bao: [1.6, -1.6, 2.5], jia: [-2.4, 0.8, -1.6], ka: [0.8, 2.4, -1.6], pot: [0.8, -1.6, 3.14], pud: [-0.8, 2, 3.14], ali: [2.4, -1.6, 1.6], xue: [1.4, -1.6, 2.6], tuo: [-2.4, 1.2, -1.6], lei: [1.2, -0.9, 2.5], ling: [-2.8, 2.4, -1.4], fang: [0.8, 3.14, -1.6], dang: [-2.4, 0.8, 2] };
+const KHUE = { yan: [-0.7, 0.7], niu: [-2.4, 2.4], sha: [1.2, 2.4], long: [-2.4, 1.8], qiao: [-0.9, 0.5], hei: [1.2, -1.2], mam: [0.9, -1.2], jix: [-2.4, 0.6], fei: [2.4, -1.8] };
+const hueOf = (w, i) => {
+  const k0 = monOf(w, i);
+  if (KHUE[k0]) return w === "zh" ? 0 : KHUE[k0][w === "en" ? 0 : 1];
+  const H = MHUE[k0], n = timesOf(w, i) % 4;
+  return H && n ? H[n - 1] : 0;
+};
 const TP = ["new", "new", "mix", "sent", "boss"], level = (w, i) => {
   const cp = i / 5 | 0, k = i % 5, tp = cp % TCP < 3 ? k === 4 ? "boss" : "new" : TP[k];
-  return { w, i, cp, k, rg: cp / 3 | 0, ch: cp < 3 ? cp : tp === "new" ? 1 : 2, tp, rev: k === 4, it: WORLD[w].it[i], all: k === 4 && cp % 3 === 2 ? [0, 1, 2].flatMap((j) => WORLD[w].it[(cp - j) * 5 + 4]) : null, mon: monOf(w, i) };
+  return { w, i, cp, k, rg: cp / 3 | 0, ch: cp < 3 ? cp : tp === "new" ? 1 : 2, tp, rev: k === 4, it: WORLD[w].it[i], all: k === 4 && cp % 3 === 2 ? [0, 1, 2].flatMap((j) => WORLD[w].it[(cp - j) * 5 + 4]) : null, mon: monOf(w, i), hue: hueOf(w, i), chief: k === 4 && cp % 3 !== 2 };
 };
+const KINGK = ["yan", "niu", "sha", "long", "qiao", "hei", "mam", "jix", "fei"];
 const MONT = {
-  zh: "hong dong wala bobo hong|bobo wala dong hong wala|dong wala bobo wala hong|gun bao wala hong gun|bao gun dong wala bao|gun wala bobo dong bao|jia gun bobo bao jia|ka jia wala dong ka|bobo ka gun dong jia|pot bao ka hong pot|gun pot wala jia gun|bao dong hong jia pot|pud ka dong wala pud|wala pud pot bao wala|jia pud ka gun pud|ali bao pot gun ali|ka ali wala bobo ka|jia dong pud wala ali|xue gun pud bobo xue|dong xue jia pot dong|ali xue hong gun xue|tuo wala xue bao tuo|ali tuo ka gun ali|pud wala pot dong tuo|lei dong tuo hong lei|pud lei bobo gun pud|ali bao xue ka lei",
-  en: "wala dong hong bobo wala|bobo hong wala dong bobo|dong bobo hong dong wala|bao gun dong wala bao|gun bao hong bobo gun|wala bao hong dong gun|ka gun bobo hong ka|jia ka wala bao jia|ka jia gun wala bobo|pot bao jia gun pot|gun pot ka wala gun|pot wala hong jia bao|dong pud hong pot dong|bao pud gun jia bao|ka wala bobo gun pud|ali gun pot dong ali|ka ali bao wala ka|pud bobo pot gun ali|xue ka dong pud xue|pot xue jia gun pot|bao ali wala jia xue|tuo hong xue bobo tuo|ka tuo gun pud ka|wala pot jia tuo ka|lei dong ali hong lei|gun lei pud tuo gun|bao ali tuo ka lei",
-  ma: "wala dong bobo hong wala|bobo hong wala dong bobo|hong wala bobo wala dong|gun bao wala dong gun|fang gun hong wala fang|gun fang wala hong bao|ling jia fang ka ling|jia ling bao bobo jia|ka ling gun jia dang|pot dang bao fang pot|fang pot jia dang fang|pot dang ling gun ka|pud wala fang ka pud|dang pud ka pot dang|ling fang pud jia ling|fang ali dang pot fang|dang ali ka pud dang|wala ling bao fang ali|xue fang dong dang xue|ling xue gun ali ling|ka xue pud dang fang|tuo dang xue fang tuo|dang tuo pot wala dang|pud ling jia fang tuo|pud lei dang fang pud|ling lei ali xue ling|ka dang tuo fang lei"
+  zh: "hong dong gun wala bao|pud jia pot lei ka|tuo xue ali bobo yan|pot gun wala bao pud|xue hong tuo ali lei|dong ka jia bobo niu|hong tuo xue dong lei|jia bobo wala pud ali|pot gun bao ka sha|hong wala dong pot xue|bao gun lei ka jia|bobo ali pud tuo long|dong wala lei jia pot|pud ali bao tuo bobo|gun xue hong ka qiao|ali pot pud tuo gun|hong ka wala bao ali|xue dong lei bobo hei|tuo wala jia xue dong|bao ka pud gun pot|bobo hong ali lei mam|ka tuo pud jia bao|hong xue dong bobo tuo|lei wala pot gun jix|ali bobo xue lei jia|wala ka gun pot bao|pud hong dong tuo fei",
+  en: "wala bobo hong dong ka|pud bao gun tuo pot|ali xue jia lei yan|gun wala pot ka tuo|bao lei xue ali hong|bobo pud dong jia niu|wala xue lei bobo gun|dong jia ali pud hong|tuo bao ka pot sha|gun ali hong xue bao|dong pot lei wala ka|bobo pud tuo jia long|dong wala ka lei pud|ali bobo jia bao gun|xue tuo hong pot qiao|ali ka wala bao pud|tuo pot bobo hong ali|gun dong xue lei hei|jia ka bao pud dong|xue lei bobo gun hong|tuo wala pot ali mam|ka pud lei tuo jia|dong bobo hong wala ka|bao gun pot xue jix|lei ali bobo dong pud|hong jia xue tuo lei|gun wala bao pot fei",
+  ma: "wala dong fang hong gun|xue ali ka jia pud|bao lei pot bobo yan|gun wala ka bao ling|fang pot tuo hong dong|pud xue bobo jia niu|ling ali fang dong pud|bobo jia lei bao wala|tuo ling xue ka sha|pot dang bao fang lei|hong gun ali dang tuo|xue bobo ling pud long|dong wala fang gun ka|dang pud ali lei hong|ling fang bobo pot qiao|ali ka dang tuo fang|dong jia gun hong dang|bao ling lei fang hei|xue dong ali dang jia|ling lei pud bao xue|wala pot tuo dang mam|ka pud gun fang wala|dang tuo dong xue ka|hong ling lei fang jix|bobo ali dang jia pot|ling lei xue hong ka|dong dang wala fang fei"
 };
 for (const w in MONT) MONT[w] = MONT[w].split(/[| ]/);
 const monOf = (w, i) => MONT[w][clamp(i, 0, NLV - 1)], kingOf = (w, r) => monOf(w, r * 15 + 14);
 const metOf = (w, n) => {
   const S = new Set(MONT[w].slice(0, Math.max(0, n)));
   return SPECS.filter((k, i) => S.has(k) || i < 4);
+};
+const timesOf = (w, i) => {
+  const k = monOf(w, i);
+  let n = 0;
+  for (let j = 0; j < i; j++) if (MONT[w][j] === k) n++;
+  return n;
 };
 const firstOf = (k) => SUBS.map((w) => [w, MONT[w].indexOf(k)]).filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1])[0];
 const chIt = (w, cp) => cp < 3 ? WORLD[w].it[cp * 5 + 4] : WORLD[w].it[cp * 5 + 4], cpOf = {};

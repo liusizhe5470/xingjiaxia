@@ -1,5 +1,4 @@
 "use strict";
-const kingSp = (k) => Object.assign(Object.create(SPEC[k]), { scale: SPEC[k].scale * 1.36, h: SPEC[k].h * 1.36, king: 1 });
 const kingIt = (L) => [0, 1, 2].map((j) => chIt(L.w, L.cp - 2 + j));
 Object.assign(Fight, {
   /* 分成几组：一组里没有两个答案一样、意思一样的 */
@@ -186,7 +185,7 @@ Object.assign(Fight, {
   goalUp(t) {
     const b = el("div", "fear v noq");
     b.append(clue(Fight.w, t));
-    const f = Fl.add(b, { x: 0.47, y: E.asp < 1 ? 0.3 : 0.285, s: 0, bx: 2e-3, by: 6e-3 });
+    const f = Fl.add(b, { x: E.asp < 1 ? 0.27 : 0.3, y: E.asp < 1 ? 0.3 : 0.275, s: 0, bx: 2e-3, by: 6e-3 });
     G.tween(0.3, (k) => {
       f.s = 0.92 * k;
     }, "back");
@@ -219,14 +218,23 @@ Object.assign(Fight, {
       m.mt = 0;
     }]] });
     say([...F.notes(), ma ? "armor_m" : "armor"]);
-    const wd = w === "en" && T.some((t) => t.length > 4), X = wd ? 1.78 : 1.55, pr = n >> 1, od = n % 2, y0 = clamp(m.sp.h * 0.43, 1.75, 2.25) + od * 0.38, at_ = (i) => i < pr * 2 ? [i % 2 ? X - 0.02 : -X - 0.34, y0 + ((pr - 1) / 2 - (i >> 1)) * 1.17] : [-0.15, 0.66], L = [];
+    const wd = w === "en" && T.some((t) => t.length > 4), X = wd ? 2.75 : 1.95, col = n > 4 ? 3 : 2, row = Math.ceil(n / col), at_ = (i) => {
+      const r = i / col | 0, c = i % col, m_ = r === row - 1 ? n - r * col : col;
+      return [(c - (m_ - 1) / 2) * X, ((row - 1) / 2 - r) * 1.66];
+    }, L = [], [X0, Y0] = m.sp.plate;
+    let shx = 0;
+    const fit = () => {
+      const y = m.pos[1] + Y0, x = m.pos[0] + X0 + (Math.min(col, n) - 1) / 2 * X, a = E.project([x, y, 0.2]), b = E.project([x + 1, y, 0.2]), hw = Math.max(...L.map((e) => e.b.offsetWidth)) * 0.48, o = a[0] + hw - E.w * 0.985;
+      shx = o > 0 ? o / Math.max(1, b[0] - a[0]) : 0;
+    };
     for (const [i, t] of shuffle(T).entries()) {
       const [dx, dy] = at_(i), b = el("button", "sgn plt9 " + w);
       b.append(face(w, t));
       const f = Fl.add(b, { s: 0, bx: 0, by: 0 }), e = { t, b, f };
-      e.at = () => [m.pos[0] + m.r.x + dx - 0.1, m.pos[1] + m.r.y + dy, 1.5];
+      e.at = () => [m.pos[0] + m.r.x + X0 + dx - shx, m.pos[1] + m.r.y + Y0 + dy, 0.2];
       f.fn = () => {
         if (e.fly) return;
+        if (!i) fit();
         const p = E.project(e.at());
         f.x = p[0] / E.w;
         f.y = p[1] / E.h;
@@ -237,10 +245,11 @@ Object.assign(Fight, {
       Snd.play("clank", 0.8, 0.8 + i * 0.08);
       FX.sparks(e.at(), 8);
       G.tween(0.22, (z) => {
-        f.s = 1.8 - 0.8 * z;
+        f.s = 1.8 - 0.85 * z;
         f.el.style.opacity = z;
       }, "in");
       m.bump(2);
+      Cam.shake(0.35);
       await G.wait(0.14);
     }
     const gl = F.goal();
@@ -255,12 +264,18 @@ Object.assign(Fight, {
         void q;
         Snd.play("clank", 1, 0.7);
         FX.sparks(p2, 12);
-        await pick([Strike.stomp, Strike.throw_, Strike.gust])();
+        L.forEach((z) => {
+          if (!z.off) z.b.style.visibility = "hidden";
+        });
+        await kStrike();
         if (!F.once.has("ow")) {
           F.once.add("ow");
           say("ow");
         }
         const d = await F.ouch(F.pain());
+        L.forEach((z) => {
+          if (!z.off) z.b.style.visibility = "";
+        });
         if (!d) {
           all++;
           await hush(1.2);
@@ -272,7 +287,7 @@ Object.assign(Fight, {
         gl.off();
         L.forEach((e2) => {
           if (!e2.off) G.tween(0.3, (z) => {
-            e2.f.s = 1 - z;
+            e2.f.s = 0.95 * (1 - z);
           }).then(() => {
             e2.f.dead = 1;
           });
@@ -298,7 +313,7 @@ Object.assign(Fight, {
         e.f.x = x + s * z * 0.16;
         e.f.y = y - Math.sin(z * 2.4) * 0.18 + z * z * 0.5;
         e.f.r = s * z * 5;
-        e.f.s = 1 - z * 0.5;
+        e.f.s = 0.95 - z * 0.5;
       }, "lin").then(() => {
         e.f.dead = 1;
       });
@@ -346,7 +361,7 @@ Object.assign(Fight, {
     Snd.play("big", 0.7, 1.2);
     const A = () => [h.pos[0] + 1.1, 2.15, 0.7], B = () => {
       const p = m.sp.mouth(m);
-      return [p[0] - 0.3, Math.max(1.6, Math.min(3.2, p[1])), 0.9];
+      return m.sp.king ? [p[0] - 0.2, Math.min(5.4, p[1]), Math.min(0.6, p[2] + 0.3)] : [p[0] - 0.3, Math.max(1.6, Math.min(3.2, p[1])), 0.9];
     }, off = G.on((dt) => {
       t1 += dt;
       k = damp(k, to, 5, dt);
@@ -393,6 +408,10 @@ Object.assign(Fight, {
     const lim = F.time(T[0]);
     for (; Q.length; ) {
       const t = F.last = Q.shift(), id = ma ? ansId(t) : t, C = ma ? F.tiles(t) : F.opts(t, Math.min(4, F.many(t))).map((x) => weaponEl(w, x)), right = C.find((b) => b._v === id), f = ma ? F.sum(t) : F.goalUp(t);
+      if (ma && E.asp >= 1) {
+        f.x = 0.29;
+        f.y = 0.255;
+      }
       if (ma) Tray.set(...C);
       else {
         const bx = el("div", "hnd n" + C.length);
@@ -486,90 +505,79 @@ Object.assign(Fight, {
     return null;
   },
   /* ---------- 大魔王 ---------- */
+  // 大魔王站好：天一直是黑的，时不时打个闪
+  stage(m) {
+    m.small = 0;
+    m.dark = 0;
+    m.pos = kHome(m);
+    m.ry = -0.72;
+    G.storm = 0.56;
+    G.night = 0.8;
+    G.pow = 0.35;
+    kVeil(2);
+    Fight.aura();
+    Snd.music("king");
+  },
   async rise() {
-    const m = G.mon, h = G.hero, s0 = SPEC[m.key].scale;
+    const m = G.mon, h = G.hero;
     Cam.to(WIDE, 0.6);
-    Snd.stopMusic(0.6);
-    G.night = Math.max(G.night, 0.8);
-    G.dim = 0.6;
-    Snd.play("rumble", 1, 0.7);
-    m.play(MA.think);
-    await G.wait(0.5);
-    for (let i = 0; i < 3; i++) {
-      zapAt(MX + [-1.3, 1.2, 0][i], -0.6, 0.9);
-      await G.wait(0.26);
-    }
-    Snd.play("charge", 1, 0.6);
-    const rays = W.beam([MX, 2, -1.4], 6.5, 6, [1, 0.3, 0.2], 1, { a: 0 }), col = W.beam([MX, 0, -0.4], 2.2, 12, [1, 0.28, 0.3], 0, { a: 0 });
-    m.sp = kingSp(m.key);
-    m.at_ = 0.8;
-    m.lt = 0.08;
-    Cam.to({ eye: [0.6, 1.2, 12.6], tgt: [1.4, 2.7, 0], fov: 0.64, shift: 0 }, 1.2);
-    await G.tween(1.25, (k) => {
-      rays.a = k * 0.55;
-      col.a = k * 0.5;
-      m.scale = lerp(s0, m.sp.scale, k) * (1 + Math.sin(k * 60) * 0.02);
-      m.pos[2] = -0.5 * k;
-      m.flash = [1, 0.35, 0.25, 0.5 * Math.sin(k * 30) ** 2];
-      if (Math.random() < 0.8) {
-        const a = rand(6.28);
-        E.spawn({ p: [MX + Math.cos(a) * 2.6, 0.1, Math.sin(a) * 2], v: [-Math.cos(a) * 2, rand(2, 5), -Math.sin(a)], img: pick([0, 1, 9]), s: rand(0.08, 0.24), life: 0.8, c: pick([[1, 0.3, 0.2], [1, 0.6, 0.2], [0.8, 0.2, 0.6]]), add: 0.6 });
-      }
-    }, "lin");
-    m.flash = [1, 1, 1, 0];
-    m.scale = m.sp.scale;
-    thump(1.8, MX);
-    FX.ground(MX, 0, [1, 0.4, 0.3], 10, 1.1, 2.6);
-    Snd.music("boss");
-    UI.banner("大魔王！", 1.8);
-    m.play(MA.roar, { at: [[0.3, () => {
+    m.at_ = 0.9;
+    h.play(HA.brace);
+    m.play(MA.roar, { at: [[0.42, () => {
       m.mt = 1;
       m.say("mad", 1.2);
-      Cam.shake(1.4);
-    }], [1.5, () => {
+      Cam.shake(1.5);
+      FX.ring(m.sp.mouth(m), 6, m.sp.shc[0], 0.6);
+    }], [1.6, () => {
       m.mt = 0;
     }]] });
-    h.play(HA.brace);
-    say("king");
-    await G.wait(1.6);
-    G.tween(0.6, (k) => {
-      rays.a = 0.55 * (1 - k);
-      col.a = 0.5 * (1 - k);
-    }).then(() => {
-      rays.dead = col.dead = 1;
-    });
-    Fight.aura();
-    await hush(4);
+    UI.banner("大魔王关！", 1.6);
+    await G.wait(1.5);
     await say("king2", { min: 1.4 });
-    G.dim = 1;
-    G.night = Math.max(W.baseNight, 0.35);
+    m.at_ = 0.7;
     h.stop();
   },
   // 大魔王脚下一直烧着一圈黑红的火
   fury: 0,
   aura() {
     if (Fight.fo) Fight.fo();
-    let t = 0;
+    let t = 0, z = 4, g = 6;
     Fight.fury = 1;
     Fight.fo = G.on((dt) => {
       const m = G.mon;
-      if (!m.sp.king || m.good || !m.vis) return;
+      if (!m.sp.king || m.good || m.small || !m.vis) return;
       t += dt;
-      const f = Fight.fury;
+      const f = Fight.fury, c = m.sp.shc[0], q = m.pos;
       if (t > 0.05) {
         t = 0;
-        for (let i = 0; i < f; i++) {
-          const a = rand(6.283), r = 1.75;
-          E.spawn({ p: [m.pos[0] + Math.cos(a) * r, 0.05, m.pos[2] + Math.sin(a) * r * 0.8], v: [rand(-0.2, 0.2), rand(1.4, 2.8), 0], img: 9, s: rand(0.16, 0.34), s2: 0.04, life: rand(0.5, 0.9), c: pick([[1, 0.22, 0.12], [0.9, 0.12, 0.35], [1, 0.5, 0.12]]), add: 0.35, a: 0.8 });
+        for (let i = 0; i <= f; i++) {
+          const a = rand(6.283), r = 2.5;
+          E.spawn({ p: [q[0] + Math.cos(a) * r, 0.05, q[2] + Math.sin(a) * r * 0.7], v: [rand(-0.2, 0.2), rand(1.6, 3.4), 0], img: pick([9, 0]), s: rand(0.16, 0.38), s2: 0.04, life: rand(0.5, 1), c: pick([c, [1, 0.22, 0.12], [0.9, 0.12, 0.35]]), add: 0.4, a: 0.75 });
         }
       }
-      E.immediate.push({ p: [m.pos[0], 2.2, m.pos[2] - 1.2], s: 5.2, c: [0.9, 0.1, 0.12], a: 0.22 + 0.05 * Math.sin(G.time * 5) });
+      E.immediate.push({ p: [q[0], 3.4, q[2] - 2.2], s: 9.5, c: c.map((v, i) => v * [0.55, 0.16, 0.2][i] + [0.25, 0.02, 0.03][i]), a: 0.24 + 0.05 * f + 0.05 * Math.sin(G.time * 2.4) });
+      z -= dt;
+      if (z < 0) {
+        z = rand(5, 9);
+        if (G.phase === "battle") {
+          const x = pick([-7, -4.5, 6.5]);
+          zapAt(x, -5.5, 1);
+          E.env.dim = Math.min(1, E.env.dim + 0.35);
+          if (!Voice.on) Snd.play("rumble", 0.35, 0.7);
+        }
+      }
+      g -= dt;
+      if (g < 0) {
+        g = rand(8, 12);
+        if (!Voice.on && !m.act && Fight.st === "fin") m.say("call", 0.35);
+      }
     });
   },
   async rage() {
     const m = G.mon;
     Fight.fury++;
-    m.at_ = 0.85;
+    m.at_ = 1;
+    KFX[m.key](m);
     say("rage");
     Snd.play("drums", 0.9);
     m.play(MA.roar, { at: [[0.3, () => {
@@ -591,7 +599,6 @@ Object.assign(Fight, {
     await Army.load();
     F.st = "fin";
     VX.load();
-    F.crown(L);
     G.minHot = 0.28;
     await F.rise();
     let p = 0, rest = K[0];
@@ -637,18 +644,32 @@ Object.assign(Fight, {
       F.fo();
       F.fo = null;
     }
+    Snd.stopMusic(0.8);
+    G.storm = 1;
+    kVeil(0);
+    G.night = Math.max(W.baseNight, 0.3);
+    G.pow = 1;
     say("kingw");
-    const s = m.scale;
-    Snd.play("deflate", 1, 0.8);
-    m.sp = SPEC[m.key];
-    await G.tween(0.9, (k) => {
-      m.scale = lerp(s, m.sp.scale, k) * (1 + Math.sin(k * 40) * 0.05 * (1 - k));
-      m.pos[2] *= 0.9;
-      if (Math.random() < 0.7) FX.puff(m.sp.belly(m).map((v) => v + rand(-1, 1)), 1, { s: 0.8 });
+    const s = m.scale, a = [...m.pos], e = m.sp.scale * 0.44;
+    m.stop();
+    m.dizzy = 0;
+    m.lt = 0;
+    Cam.to({ eye: [0, 2, 12.4], tgt: [0.6, 2.4, 0], fov: 0.6, shift: 0, own: 1 }, 0.6);
+    Snd.play("deflate", 1, 0.55);
+    await G.tween(1.5, (k) => {
+      m.scale = lerp(s, e, k) * (1 + Math.sin(k * 46) * 0.07 * (1 - k));
+      m.pos = [lerp(a[0], MX, k), Math.abs(Math.sin(k * 14)) * 0.7 * (1 - k), lerp(a[2], 0, k)];
+      m.r.rz = Math.sin(k * 21) * 0.22 * (1 - k);
+      const p = m.at("body", 0, 0.8, -0.6);
+      for (let i = 0; i < 2; i++) FX.puff([p[0] + rand(-1, 1), p[1], p[2]], 1, { s: 1.1 });
     }, "lin");
-    m.pos[2] = 0;
-    m.scale = m.sp.scale;
-    Snd.play("pop", 1, 0.7);
+    m.small = 1;
+    m.r.rz = 0;
+    m.pos = [MX, 0, 0];
+    m.scale = e;
+    Snd.play("pop", 1.1, 0.6);
+    FX.stars([MX, 1.6, 0.8], 20, { v: 5 });
+    Snd.play("squeak", 0.8, 0.8);
     await hush(2.6);
   }
 });

@@ -42,7 +42,7 @@ G.sim = (dt) => {
   const e = E.env;
   e.night = damp(e.night, G.night, 1.6, dt);
   e.pow = damp(e.pow, G.pow, 2.2, dt);
-  e.dim = damp((_a = e.dim) != null ? _a : 1, G.dim, 5, dt);
+  e.dim = damp((_a = e.dim) != null ? _a : 1, G.dim * G.storm, 5, dt);
   e.cdim = damp((_b = e.cdim) != null ? _b : 1, G.cdim, 5, dt);
   for (const w of W.waves) if (w[4] !== void 0 && w[2] < w[4]) w[2] = Math.min(w[4], w[2] + dt * (w[5] || 4));
   Cam.update(dt);
@@ -83,7 +83,7 @@ G.render = (dt) => {
   };
   W.ao = [[h.pos[0] + h.r.x, h.pos[2] + h.r.z, 0.8 * h.scale, h.vis ? 0.88 * lift(h) : 0], [m.pos[0] + m.r.x, m.pos[2], 1.45 * m.scale, m.vis ? 0.88 * lift(m) : 0]];
   gl.enable(gl.CULL_FACE);
-  if (E.shadows !== false) E.shadowPass(0, 1.2, 0.2, 5.6, (u) => {
+  if (E.shadows !== false) E.shadowPass(...m.sp.king && !m.good && m.vis ? [0.8, 2.2, -0.9, 8.6] : [0, 1.2, 0.2, 5.6], (u) => {
     h.draw(u);
     h.drawScarf(u);
     if (G.clones) G.clones.forEach((c) => heroAt(u, c));
@@ -1247,7 +1247,7 @@ G.befriend = async () => {
   m.lot = 0.18;
   m.gt = [-0.12, 0.06];
   m.mt = 0.12;
-  m.scale = 0.66 * m.sp.scale;
+  m.scale = (m.sp.king ? 0.42 : 0.66) * m.sp.scale;
   m.hov = 0.6;
   m.ry = -0.35;
   FX.flash([px, 1.3, 0.8], 5, [1, 0.8, 0.95]);
@@ -1393,10 +1393,10 @@ G.play = async (L) => {
   Mic.probe();
   const IT = L.all || L.it, pics = [...IT, ...L.pool.own, ...L.pool.old], gang = [].concat(Pet.mate() || []), vk = Voice.mode === "auto" && S_on() ? Pack.of(L.w, IT, L).concat(storyOf(L) && Pack.ks.has(storyOf(L)) ? [storyOf(L)] : []) : [];
   Pack.take(Pack.of(L.w, [...L.pool.own, ...L.pool.old]));
-  if (!Pack.all(vk) || !Mons.ok[key] || !Xf.ready(L.w) || !Pic.ready(L.w, pics) || !gang.every((k) => Mons.ok[k]) || !W.has(placeOf(key, L.rg))) {
+  if (!Pack.all(vk) || !Mons.ok[key] || !Xf.ready(L.w) || !Pic.ready(L.w, pics) || !gang.every((k) => Mons.ok[k]) || !W.has(placeOf(key, L.rg)) || L.chief && !Chief.ok) {
     $("busy").hidden = false;
     $("busy").textContent = "怪兽正在赶来…";
-    const ok = (await Promise.all([Mons.get(key), Xf.get(L.w), Pic.need(L.w, pics), Pack.take(vk).then(() => true), ...gang.map(Mons.get), W.need(placeOf(key, L.rg))])).every(Boolean);
+    const ok = (await Promise.all([Mons.get(key), Xf.get(L.w), Pic.need(L.w, pics), Pack.take(vk).then(() => true), ...gang.map(Mons.get), W.need(placeOf(key, L.rg)), L.chief ? Chief.load().then(() => true) : true])).every(Boolean);
     if (G.run !== r0) return;
     if (!ok) {
       $("busy").textContent = navigator.onLine === false ? "现在没有网络，这一关还没下载过。先玩玩过的关吧！" : "网络不太好，没有加载出来。";
@@ -1415,6 +1415,8 @@ G.play = async (L) => {
   G.use(key, L.rg);
   G.phase = "battle";
   const h = G.hero, m = G.mon;
+  m.hue = L.hue || 0;
+  m.chief = L.chief && !m.sp.king && Chief.ok ? 1 : 0;
   G.log = [];
   Army.load();
   W.resetSigns();
@@ -1434,10 +1436,11 @@ G.play = async (L) => {
   m.reset();
   UI.white(0.9, 0.5);
   Snd.music(songOf(L));
-  Snd.need("boss");
+  Snd.need(Fight.big(L) ? "king" : "boss");
   UI.bars(true);
   UI.skip(true);
   await ENTER[key](m);
+  if (m.chief) await Chief.intro(m);
   if (L.tmr) {
     L.tmr = 0;
     Tmr.use();
@@ -1450,6 +1453,7 @@ G.play = async (L) => {
   UI.hud(true);
   m.reset();
   m.pos = [MX, 0, 0];
+  if (m.sp.king) Fight.stage(m);
   if (key === "wala") {
     G.night = 0.14;
     G.pow = 0.06;
@@ -1487,6 +1491,7 @@ G.play = async (L) => {
   await G.finale(L);
   UI.hud(false);
   await Fight.fallen();
+  if (m.chief) await Chief.drop(m);
   await G.befriend();
   Save.win(m.sp.id);
   L.sure = Gear.won(L.w, L.i, miss + G.weak.size);
@@ -1544,7 +1549,7 @@ G.pickFin = async (F) => {
       b2.append(i, el("b", "", Pet.name(k)));
     } else if (v.startsWith("mv:")) {
       const i = el("img");
-      i.src = Pet.face(v.slice(3));
+      i.src = Pet.fierce(v.slice(3));
       i.alt = "";
       b2.append(i, el("b", "", t));
     } else b2.append(v === "fist" ? icon("i-fist") : picEl(p), el("b", "", t));
@@ -1560,6 +1565,11 @@ G.pickFin = async (F) => {
   Tray.off();
   return b._v;
 };
+const voxOf = (k) => {
+  const v = SPEC[k].voice + "_call";
+  if (VOX2[v]) Snd.grp("vox2");
+  else if (VOX3[v]) Snd.grp("vox3");
+};
 const Mons = {
   ok: {},
   p: {},
@@ -1567,7 +1577,7 @@ const Mons = {
     return Mons.p[k] || (Mons.p[k] = (async () => {
       try {
         const s = SPEC[k];
-        if (VOX2[s.voice + "_call"]) Snd.grp("vox2");
+        voxOf(k);
         const b = await Ahead.take(s.file);
         E.loadModels(await E.unpack(b), "mon_" + k);
         Mons.ok[k] = new Monster(k);
@@ -1592,7 +1602,14 @@ Mons.none = () => {
   G.mon = Mons.nil = Object.assign(Object.create(Monster.prototype), { key: "wala", sp: SPEC.wala, pos: [0, 0, 0], ry: 0, scale: 1, r: { x: 0, y: 0, z: 0, ry: 0, rx: 0, rz: 0, sx: 1, sy: 1 }, gl_: [], gt: [0, 0], flash: [1, 1, 1, 0], tn: [0, 0, 0, 0], vis: false, update: f, draw: f, drawGlass: f, reset: f, stop: f, solve: f, say: f, bump: f, play: p, at: () => [0, 0, 0] });
 };
 G.use = (k, rg) => {
+  const o = G.mon;
+  if (o) {
+    o.chief = 0;
+    o.hue = 0;
+  }
   G.mon = Mons.ok[k] || Mons.nil;
+  G.mon.chief = 0;
+  G.mon.hue = 0;
   W.theme(PLACE[rg] || (SPEC[k] ? SPEC[k].theme : "dusk"));
 };
 G.clean = (kv) => {
@@ -1611,6 +1628,8 @@ G.clean = (kv) => {
   G.hooks.clear();
   G.tr = null;
   G.ts = 1;
+  G.storm = 1;
+  kVeil(0);
   G.dim = E.env.dim = 1;
   G.cdim = E.env.cdim = 1;
   G.clones = null;
@@ -1657,7 +1676,7 @@ G.clean = (kv) => {
   $("sfq").hidden = true;
   G.minHot = 0;
   G.rush = 0;
-  for (const k in Mons.ok) Mons.ok[k].sp = SPEC[k];
+  for (const k in Mons.ok) Object.assign(Mons.ok[k], { sp: SPEC[k], small: 0, dark: 0, fast: 0 });
   const b = $("swipe");
   b.hidden = $("trail").hidden = true;
   b.onpointerdown = b.onpointermove = b.onpointerup = b.onpointercancel = null;
